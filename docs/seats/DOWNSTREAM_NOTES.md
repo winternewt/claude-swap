@@ -88,6 +88,7 @@ State as of 2026-11-29.
   a new hard line is read and accepted by the seat while the kit is private (step 2 above).
 
 ## Reflect
+- reflect after 2026-12-06: classes/base/BASE.md as of v0.1.302 (a wake let go in a turn that only read counts as noise by itself; unsure, or a turn that also acted, presses the button, never counted twice; L245). Read as its adversary 2026-11-29: no concern.
 - reflect after 2026-12-06: classes/base/BASE.md as of v0.1.300 (the `nothing` button is the one the session start lists, no longer the listing's last line). Read as its adversary 2026-11-29: no concern; wording only.
 - reflect after 2026-12-03: classes/base/BASE.md as of v0.1.286 (a wake let go with no tool call counts as needed-nothing by itself; the button otherwise). Read as its adversary 2026-11-26: no concern. Auto-mode rule 30 (Codex delegation) is excluded here by `outside = "never"`.
 - reflect after 2026-12-04: classes/base/BASE.md as of v0.1.289 (a context notice at 170,000 tokens where a reset with a handoff pays; each seat's first answer to a person's message that reached several seats is carried to the others, L213). Read as its adversary 2026-11-27: no concern; this seat shares no channel thread with other seats on the person's posts.
