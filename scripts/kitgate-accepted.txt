@@ -72,3 +72,9 @@ foreign secret	rules/AUTOMODE.md	Agent seats kit, rule 28, last changed 2026-11-
 # command in the router's log; it reads no key and starts no agent (--no-autostart).
 foreign secret	drivers/zulip/embassy.py	["gpg", "--no-options", "--homedir", os.devnull, "--no-default-keyring", "--keyring", os.devnull,
 persistence	drivers/zulip/embassy.py	"--batch", "--no-autostart", "--skip-verify", "--max-output", "65536", "--output", "-", "--verify"],
+# 2026-11-29, the standing grant of 2026-11-09. Read safe at v0.1.298 (SECURITY_AUDIT.md): patrol.py's check that an
+# orphan's parent is the user's own systemd --user manager (the word systemd, no unit written); host-move's account
+# procedure naming the seat's key folder to stream between the user's own logins (a skill's text, never run by this seat).
+persistence	bin/patrol.py	if (d / "comm").read_bytes() != b"systemd\n":
+persistence	bin/patrol.py	status, stat and cwd. The user's manager has comm systemd, an exact --user argument and
+foreign secret	skills/host-move/SKILL.md	contents of `S/keys/REPO/SEAT/`, including its secret keys, public keyring and `contacts.json`
