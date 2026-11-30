@@ -4,14 +4,15 @@
 backdoor? It handles Claude Code OAuth tokens, so the bar is: tokens must never
 leave the machine except to Anthropic's own endpoints.
 
-**Audit date:** 2026-10-08, extended 2026-10-10, 2026-10-16, 2026-11-04, 2026-11-07, 2026-11-09, 2026-11-14 and 2026-11-26
+**Audit date:** 2026-10-08, extended 2026-10-10, 2026-10-16, 2026-11-04, 2026-11-07, 2026-11-09, 2026-11-14, 2026-11-26 and 2026-11-30
 **Versions audited:** `0.26.0`; `0.27.0`, `0.27.1` and `0.27.2`; `0.28.0` and
 `0.29.0`; `0.30.0` and `1.0.0` (see
 [below](#also-audited-0300-and-100-and-the-fork-merge-41cc1fb)); `1.1.0` (see
-[below](#also-audited-110-and-the-fork-merge-313ec51)); `1.2.0` (the last adopted, see
-[below](#also-audited-120-and-the-fork-merge-6aa982f));
+[below](#also-audited-110-and-the-fork-merge-313ec51)); `1.2.0` (see
+[below](#also-audited-120-and-the-fork-merge-6aa982f)); `1.3.0` (the last adopted, see
+[below](#also-audited-130-and-the-fork-merge-e4a092c));
 the fork's `0.27.0b1` at commits `33bb12f` and `5a2211f`, its `0.28.0b1` at
-`70dde18`, its `0.29.0` at `babc945`, and its `1.0.0` at `41cc1fb`, its `1.1.0` at `313ec51`, and its `1.2.0` at `6aa982f` (git installs, which
+`70dde18`, its `0.29.0` at `babc945`, and its `1.0.0` at `41cc1fb`, its `1.1.0` at `313ec51`, its `1.2.0` at `6aa982f`, and its `1.3.0` at `e4a092c` (git installs, which
 `cswap upgrade` installs through the `audited` tag)
 **Previous audits:** 2026-08-14 (`0.25.0`), 2026-06-25 (`0.14.0` / `0.15.0b1`)
 **Auditor:** independent review on the `winternewt` fork
@@ -836,19 +837,107 @@ wheel built from `git archive 6aa982f` with `uv build` holds exactly
 scripts, and `Requires-Dist` `textual`, `truststore` and `rumps` (the
 `menubar` extra) only.
 
+### Also audited: `1.3.0`, and the fork merge `e4a092c`
+
+Read on 2026-11-30 by the `downstream` seat while the person was away, and
+**adopted on the read** (no new host, persistence or dependency; the one new
+process is the installed `claude` CLI; the published artifacts equal the tag).
+`v1.2.0 → v1.3.0` is 27 upstream commits, 18 files under `src/`, one new
+(`signin.py`); `pyproject.toml` changes only the version.
+
+Read in full, the lines the gate flagged and the code around them:
+
+- **`signin.py` (new), `cswap login`.** It runs the installed
+  `claude auth login` (found with `shutil.which`) in a scratch folder,
+  `<backup dir>/signin`, mode 0700. The folder is `CLAUDE_CONFIG_DIR`, and
+  `ANTHROPIC_CONFIG_DIR` points inside it. The child's environment loses the
+  variables that would send the login to the live store or spend a refresh
+  token: `CLAUDE_SECURESTORAGE_CONFIG_DIR`, `CLAUDE_CODE_OAUTH_REFRESH_TOKEN`,
+  `CLAUDE_CODE_OAUTH_SCOPES`, `CLAUDE_CODE_FORCE_WINDOWS_CREDMAN` and the
+  existing auth overrides. `BROWSER=true` stops a browser from opening unless
+  `--browser` is given. cswap reads back the `.claude.json` and credential
+  Claude Code wrote, then deletes the folder (and its macOS Keychain item).
+  It never logs out, which would revoke the login just read. A file lock lets
+  one sign-in run at a time. cswap itself sends nothing: the sign-in is Claude
+  Code's own.
+- **`switcher.py`, `login_account` and `_store_sign_in`.** These decide where
+  a sign-in goes:
+  - A new account gets the next slot, without being activated.
+  - A slot with a healthy login keeps it, unless the slot was named on the
+    command line.
+  - A named slot must still hold the same address, organisation and account
+    id.
+
+  Writes go through the existing `_write_account_config`,
+  `_write_account_credentials` and `_write_json`, under cswap's lock and
+  Claude Code's credential and config locks. Renewing the live account
+  rewrites the live login through `_activate_stored_login`. Commit `7494bf7`
+  moved `_perform_switch`'s activation into that method; its snapshot,
+  safety copy and rollback guards are unchanged.
+- **`oauth.py`, same host.** `usage.requestLog` (off by default) logs one
+  INFO line per usage request: the outcome, a 12-hex SHA-256 prefix of the
+  access token, the slot, the pid and argv[0], and up to three request-id
+  headers (plus Retry-After on a 429). It strips each header value to ASCII
+  and caps it at 64 characters. No body, email or token is logged.
+  `window_reset_passed` is display only.
+- **`credentials.py`.** Claude Code 2.1.331+'s `keychainOverflow` pointer is a
+  shared key carried across a switch only while it holds nothing but `slot`
+  and `key`. Otherwise the target's own pointer is kept.
+- **`session.py`.** `delete_macos_keychain_entry` now returns whether the
+  item is gone; off macOS it returns `True`.
+- **macOS only, adopted on the read:** the menu bar's "Sign in to another
+  account…" writes `login.command` (`#!/bin/sh` plus
+  `exec <cswap> login`, 0700) in the backup folder and hands it to `open`.
+
+Swept by the gate only (behaviour and display, no I/O beyond existing
+settings files):
+- `autoswitch.py`: leave a rate-limited active account only for a measured
+  account with room.
+- Settings: the threshold floor is now 40, and an opt-in
+  `settings.local.json` overrides `settings.json` and takes every write.
+- `usage_store.py`: the dead-token gate.
+- `cli.py`, `tui/`.
+
+**Published `1.3.0` == its tag.** `redflag.sh 1.3.0 --baseline 1.2.0 --repo .
+--git-ref v1.3.0`: the PyPI SHA256s verify, all 46 package files match the
+tag, the wheel and sdist ship identical code, only known hosts. Its one red
+flag is the 8 delta lines above (`signin.py`'s subprocess and environment,
+`oauth.py`'s request, the menu bar's `open`), read; runtime dependencies are
+unchanged.
+
+| Release | Artifact | SHA256 |
+|---|---|---|
+| `1.3.0` | wheel | `0e252f1a42efb19bfc8ccc36f668ce789c0dead19b18ad46388215b05547e155` |
+| `1.3.0` | sdist | `c66066495b4c5c1aa6eaab17875c8f1bc2554b3ba57fbd48da1cbceee686bf15` |
+
+**Fork merge `e4a092c`** (`git merge --no-ff v1.3.0`). It conflicted only in
+tests, each resolved by keeping both sides:
+- `tests/test_config_cli.py`: the settings count is 18 (v1.2.0's 15, the
+  fork's two weekly thresholds and upstream's new `usage.requestLog`).
+- `tests/test_tui.py`: the add menu is upstream's sign-in item, then the
+  fork's Codex item.
+
+The fork's own `src/` patch on top of upstream is line for line the one
+`6aa982f` carried. `pyproject.toml` and `uv.lock` equal the tag's.
+`uv run pytest -q -n 4`: 6081 passed, 20 skipped. A wheel built from
+`git archive e4a092c` with `uv build` holds exactly `src/claude_swap/`
+(56 files, byte-identical), no `.pth`, the two console scripts, and
+`Requires-Dist` `textual`, `truststore` and `rumps` (the `menubar` extra)
+only.
+
 ### To run exactly the audited version
 
 ```bash
-uv tool install 'claude-swap==1.2.0'       # current stable — verified clean
+uv tool install 'claude-swap==1.3.0'       # current stable — verified clean
 # or the audited fork commit (pin the full sha; a branch name moves):
-uv tool install --force --reinstall 'claude-swap @ git+https://github.com/winternewt/claude-swap.git@6aa982f0f06751862d8ef3416ebe682adce8220c'
+uv tool install --force --reinstall 'claude-swap @ git+https://github.com/winternewt/claude-swap.git@e4a092ce702f225ac2d6413c57b3002cf17158dd'
 # or follow the fork's audited tag (what `cswap upgrade` runs):
 uv tool install --force --reinstall 'claude-swap @ git+https://github.com/winternewt/claude-swap.git@audited'
 ```
 
-Any commit after `6aa982f` that touches `src/` or `pyproject.toml` is
+Any commit after `e4a092c` that touches `src/` or `pyproject.toml` is
 **unaudited**. The `audited` tag points at the commit that records this
-sentence. Its code is `6aa982f`'s: the commits after it touch only this file
+sentence. Its code is `e4a092c`'s: the commits after it touch only this file
 and `docs/`.
 
 **Marker history** (the old commit is recorded here before each move, as the
@@ -864,7 +953,8 @@ seat's grant requires):
 | 2026-11-21 | `f5b8237` | `77facd7` | `5e5bc7d` |
 | 2026-11-21 | `77facd7` | `d73a8ef` | `348c385` |
 | 2026-11-21 | `d73a8ef` | `f2d5228` | `7474b28` |
-| 2026-11-26 | `f2d5228` | the commit adding this row | `6aa982f` |
+| 2026-11-26 | `f2d5228` | `ee6db49` | `6aa982f` |
+| 2026-11-30 | `ee6db49` | the commit adding this row | `e4a092c` |
 
 ---
 

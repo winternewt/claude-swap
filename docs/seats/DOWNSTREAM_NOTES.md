@@ -1,12 +1,11 @@
 # Downstream seat — notes
 
-State as of 2026-11-29.
+State as of 2026-11-30.
 
 ## Marker
 
-- `audited` (a tag) → `ee6db49` (2026-11-26, the v1.2.0 audit; its code is the merge `6aa982f`, read in full, tests
-  5895 green, wheel byte-identical), moved from `f2d5228` (the watch-screen Codex quotas, code `7474b28`).
-  `cswap upgrade` installed it here (1.2.0, commit_id ee6db49).
+- `audited` (a tag) → the commit recording the v1.3.0 audit (2026-11-30; its code is the merge `e4a092c`, read,
+  tests 6081 green, wheel byte-identical), moved from `ee6db49` (the v1.2.0 audit, code `6aa982f`).
   The OpenAI/ChatGPT hosts are approved (the person, desk #373, 2026-11-21: "chck and merge").
 - It moves under the kit's D101 grant: only `refs/tags/audited`, only to a descendant, with the old
   commit recorded first.
@@ -44,8 +43,9 @@ State as of 2026-11-29.
 
 ## Upstream
 
-- Last release adopted: `v1.2.0`, merged at `6aa982f` on 2026-11-26, on the read (no red flag; the person away;
-  tagged upstream 2026-11-21, found late: no upstream watcher yet, kit #26). Before it, `v1.1.0` at `313ec51`.
+- Last release adopted: `v1.3.0`, merged at `e4a092c` on 2026-11-30, on the read (no red flag; the person away;
+  tagged upstream 2026-11-29 21:06 +0300, found at the next day's tag check: no upstream watcher yet, kit #26). Before
+  it, `v1.2.0` at `6aa982f`.
 - **Mac-only changes are accepted without asking** (the person, 2026-11-09, desk #226), and **a Linux change that is
   no red flag is adopted on the read too**, then told to the person as an informational changelog in the session's
   report (the person, 2026-11-15; this seat runs no weekly retro). Only a red flag goes to the desk. See
