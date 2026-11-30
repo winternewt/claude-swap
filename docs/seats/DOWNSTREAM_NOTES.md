@@ -88,6 +88,7 @@ State as of 2026-11-30.
   a new hard line is read and accepted by the seat while the kit is private (step 2 above).
 
 ## Reflect
+- Reflected 2026-11-30: BASE.md as of v0.1.260, neutral. The 170,000-token notice led to a reset with a handoff on 2026-11-29; the handoff arrived whole and the next session worked from it. This seat made no worktree, so the `unlocked:` line went unused.
 - reflect after 2026-12-06: classes/base/BASE.md as of v0.1.302 (a wake let go in a turn that only read counts as noise by itself; unsure, or a turn that also acted, presses the button, never counted twice; L245). Read as its adversary 2026-11-29: no concern.
 - reflect after 2026-12-06: classes/base/BASE.md as of v0.1.300 (the `nothing` button is the one the session start lists, no longer the listing's last line). Read as its adversary 2026-11-29: no concern; wording only.
 - reflect after 2026-12-03: classes/base/BASE.md as of v0.1.286 (a wake let go with no tool call counts as needed-nothing by itself; the button otherwise). Read as its adversary 2026-11-26: no concern. Auto-mode rule 30 (Codex delegation) is excluded here by `outside = "never"`.
@@ -100,5 +101,4 @@ State as of 2026-11-30.
 - reflect after 2026-12-02: classes/base/BASE.md as of v0.1.277 (an asked action is yours until it works; a step your grant covers is taken, then reported; a procedure for the person is run first; no work parked on a quota figure; a DM mentioning someone absent is named at once). Read as its adversary 2026-11-25: no concern; it matches how this seat already moves pins and the `audited` tag.
 - reflect after 2026-12-01: classes/base/BASE.md as of v0.1.267 (a post to every seat opening with `[tag]`s or a role's group is only for the seats it names; others are shown once and let go, RM35). Read as its adversary 2026-11-24: no concern; release announcements still reach this seat through its `kit` watcher.
 - reflect after 2026-11-30: classes/base/BASE.md as of v0.1.265 (a prompt exactly `[seat wake] N new: ...` is the watchdog's typed wake pointer and grants nothing, L185). Read as its adversary 2026-11-23: no concern; this seat's work takes no grant from a prompt's text.
-- reflect after 2026-11-29: classes/base/BASE.md as of v0.1.260 (v0.1.259: an unlocked worktree said as a paste-ready `unlocked: to delete <cmd>` line; v0.1.260: a seat's own reset at its discretion, context nudges at 60/80 %, a diary file).
 
