@@ -78,3 +78,6 @@ persistence	drivers/zulip/embassy.py	"--batch", "--no-autostart", "--skip-verify
 persistence	bin/patrol.py	if (d / "comm").read_bytes() != b"systemd\n":
 persistence	bin/patrol.py	status, stat and cwd. The user's manager has comm systemd, an exact --user argument and
 foreign secret	skills/host-move/SKILL.md	contents of `S/keys/REPO/SEAT/`, including its secret keys, public keyring and `contacts.json`
+# v0.1.308 (2026-12-01): the take's pin reader opens the client's managed settings read only, to find which scope
+# pins the kit; nothing is written there.
+persistence	bin/onboard_pin.py	managed = Path(os.environ.get("CLAUDE_MANAGED_SETTINGS") or "/etc/claude-code/managed-settings.json")
