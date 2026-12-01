@@ -99,3 +99,8 @@ pipe to shell	hooks/forge-gate.sh	out=$(printf '%s' "$in" | sh "$root/bin/py.sh"
 pipe to shell	hooks/forge-gate.sh	printf '%s' "$in" | sh "$root/bin/py.sh" "$1" forge-gate
 pipe to shell	hooks/question-gate.sh	state=$(printf '%s' "$in" | sh "$root/bin/py.sh" "$root/classes/base/question_gate.py") ||
 foreign secret	classes/base/credential_gate.py	return any((CREDENTIAL_FILE.search(f) or f.endswith(("/.ssh", "/.config/gh"))) and not DOC.search(f)
+#
+# 2026-12-01, kit v0.1.314 (SECURITY_AUDIT.md): the credential gate's widened offer patterns (L280), regexes only.
+pipe to shell	classes/base/credential_gate.py	ADMIN_ROTATE = re.compile(r"^[ \t]{0,64}(?:(?:sh|bash)[ \t]{1,64}\S{0,256}py\.sh[ \t]{1,64}|(?:\$PY|python3?)[ \t]{1,64})?"
+pipe to shell	classes/base/credential_gate.py	LOCAL_LOGOUT = re.compile(r"\s{1,16}(?:(?:of|from|on)\s{1,16})?(?:(?:a|an|the|my|your|this|local|remote|bash|login)\s{1,16}){0,4}"
+pipe to shell	classes/base/credential_gate.py	RUNBOOK = re.compile(rf"^[ \t]{{0,64}}(?:(?:\$PY|python[23]?|(?:ba)?sh)[ \t]{{1,64}})?[\w$./-]{{1,256}}\.(?:py|sh)[ \t]{{1,64}}{ACTION}\b"
