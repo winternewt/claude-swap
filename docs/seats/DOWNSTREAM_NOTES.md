@@ -1,6 +1,6 @@
 # Downstream seat — notes
 
-State as of 2026-11-30.
+State as of 2026-12-01.
 
 ## Marker
 
@@ -35,6 +35,10 @@ State as of 2026-11-30.
      the move in the chat in one line.
 
   Several releases at once go as one move to the newest, gated as one diff (`move` with no tag).
+- **Before each push**: with no `.leak_words`, `leak-check.sh` checks nothing (exit 3), so run the kit's
+  `.githooks/pre-commit.d/10-abs-paths --files` on the push's added lines only (`git diff origin/main..HEAD | grep '^+[^+]'`),
+  chained `&& git push`: on the whole diff it trips on context lines already pushed (kitgate-accepted.txt quotes
+  `"/.ssh"`). On 2026-12-01 one push went out before the check's verdict (`;` not `&&`); the flagged line named no machine.
 - **A `drift:` line from the watcher** means the pin or the client's install record moved without
   `move`. Gate what is now installed (`kitgate.py vHEAD vNOW`, then `vNOW vNOW --copy`), and commit it
   with a row saying who moved it, or move it back; say it to the person either way.
