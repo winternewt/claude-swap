@@ -88,6 +88,7 @@ State as of 2026-11-30.
   a new hard line is read and accepted by the seat while the kit is private (step 2 above).
 
 ## Reflect
+- reflect after 2026-12-08: classes/base/BASE.md as of v0.1.312 (a poster told to rotate a leaked key gets the six-mark warning naming what rotating stops; the credential gate, L278, enforces the person's rule at Stop and before a shell command). Read as its adversary 2026-12-01: no concern; this seat offers no credential step, and its own `rm`s touch no key files.
 - reflect after 2026-12-07: classes/base/BASE.md as of v0.1.306 (a correction of the person's that holds on both clients goes, dated and quoted, to the machine's person/CORRECTIONS.md, shown at every session start; L266). Read as its adversary 2026-11-30: no concern; this seat's own lessons stay in these notes.
 - Reflected 2026-11-30: BASE.md as of v0.1.260, neutral. The 170,000-token notice led to a reset with a handoff on 2026-11-29; the handoff arrived whole and the next session worked from it. This seat made no worktree, so the `unlocked:` line went unused.
 - reflect after 2026-12-06: classes/base/BASE.md as of v0.1.302 (a wake let go in a turn that only read counts as noise by itself; unsure, or a turn that also acted, presses the button, never counted twice; L245). Read as its adversary 2026-11-29: no concern.
