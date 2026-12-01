@@ -90,3 +90,12 @@ new network host	bin/forge-app.py	"http://127.0.0.1"):
 new network host	bin/forge-app.py	body = dict(m, redirect_url=f"http://127.0.0.1:{port}/done")
 new network host	bin/forge-app.py	srv = http.server.HTTPServer(("127.0.0.1", 0), Page)
 new network host	bin/forge-app.py	start = f"http://127.0.0.1:{port}/"
+#
+# 2026-12-01, kit v0.1.312 (SECURITY_AUDIT.md): the credential gate (L278), which enforces the person's six-mark rule:
+# two regexes and an rm-target predicate in credential_gate.py, and the hooks piping their own JSON input to the kit's gates.
+pipe to shell	classes/base/credential_gate.py	CODE = re.compile(r"```(?:sh|bash|shell)?[ \t]*\n(.*?)\n```|`([^`\n]+)`", re.S)
+pipe to shell	classes/base/credential_gate.py	DOC = re.compile(r"(?:\.(?:md|rst|py|sh|ts|js)|/tests?/[^/]*)$", re.I)
+pipe to shell	hooks/forge-gate.sh	out=$(printf '%s' "$in" | sh "$root/bin/py.sh" "$root/classes/base/forge_gate.py" "$@")
+pipe to shell	hooks/forge-gate.sh	printf '%s' "$in" | sh "$root/bin/py.sh" "$1" forge-gate
+pipe to shell	hooks/question-gate.sh	state=$(printf '%s' "$in" | sh "$root/bin/py.sh" "$root/classes/base/question_gate.py") ||
+foreign secret	classes/base/credential_gate.py	return any((CREDENTIAL_FILE.search(f) or f.endswith(("/.ssh", "/.config/gh"))) and not DOC.search(f)
