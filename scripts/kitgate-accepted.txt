@@ -110,3 +110,6 @@ pipe to shell	bin/graph-harvest.py	for path in re.findall(r"[\w./-]+\.(?:py|sh)\
 #
 # 2026-12-02, kit v0.1.322 (SECURITY_AUDIT.md): a regex alternation `(?:py|sh)` in the lead's duty audit, read as a pipe.
 pipe to shell	bin/duty-audit.py	SCRIPT = re.compile(r"[\w./-]+\.(?:py|sh)\b")
+#
+# 2026-12-02, kit v0.1.324 (SECURITY_AUDIT.md): the Codex intake names `.env` and `.netrc` to skip them, never to read them.
+foreign secret	drivers/codex/intake.py	if (path.name in {".git", ".env", ".netrc"} or info.st_uid != os.getuid() or not stat.S_ISREG(info.st_mode)
