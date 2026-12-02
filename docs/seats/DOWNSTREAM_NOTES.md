@@ -1,6 +1,6 @@
 # Downstream seat — notes
 
-State as of 2026-12-01.
+State as of 2026-12-02.
 
 ## Marker
 
