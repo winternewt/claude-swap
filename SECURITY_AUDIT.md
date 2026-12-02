@@ -4,15 +4,16 @@
 backdoor? It handles Claude Code OAuth tokens, so the bar is: tokens must never
 leave the machine except to Anthropic's own endpoints.
 
-**Audit date:** 2026-10-08, extended 2026-10-10, 2026-10-16, 2026-11-04, 2026-11-07, 2026-11-09, 2026-11-14, 2026-11-26 and 2026-11-30
+**Audit date:** 2026-10-08, extended 2026-10-10, 2026-10-16, 2026-11-04, 2026-11-07, 2026-11-09, 2026-11-14, 2026-11-26, 2026-11-30 and 2026-12-02
 **Versions audited:** `0.26.0`; `0.27.0`, `0.27.1` and `0.27.2`; `0.28.0` and
 `0.29.0`; `0.30.0` and `1.0.0` (see
 [below](#also-audited-0300-and-100-and-the-fork-merge-41cc1fb)); `1.1.0` (see
 [below](#also-audited-110-and-the-fork-merge-313ec51)); `1.2.0` (see
-[below](#also-audited-120-and-the-fork-merge-6aa982f)); `1.3.0` (the last adopted, see
-[below](#also-audited-130-and-the-fork-merge-e4a092c));
+[below](#also-audited-120-and-the-fork-merge-6aa982f)); `1.3.0` (see
+[below](#also-audited-130-and-the-fork-merge-e4a092c)); `1.4.0` (the last adopted, see
+[below](#also-audited-140-and-the-fork-merge-581b7e6));
 the fork's `0.27.0b1` at commits `33bb12f` and `5a2211f`, its `0.28.0b1` at
-`70dde18`, its `0.29.0` at `babc945`, and its `1.0.0` at `41cc1fb`, its `1.1.0` at `313ec51`, its `1.2.0` at `6aa982f`, and its `1.3.0` at `e4a092c` (git installs, which
+`70dde18`, its `0.29.0` at `babc945`, and its `1.0.0` at `41cc1fb`, its `1.1.0` at `313ec51`, its `1.2.0` at `6aa982f`, its `1.3.0` at `e4a092c`, and its `1.4.0` at `581b7e6` (git installs, which
 `cswap upgrade` installs through the `audited` tag)
 **Previous audits:** 2026-08-14 (`0.25.0`), 2026-06-25 (`0.14.0` / `0.15.0b1`)
 **Auditor:** independent review on the `winternewt` fork
@@ -935,7 +936,8 @@ published artifacts equal the tag). `v1.3.0 → v1.4.0` is 26 upstream commits,
 
 Read in full, the lines the gate flagged and the code around them:
 
-- **`session.py`, environment (the gate's 5 lines).** Session launches now
+- **`session.py`, environment (4 of the gate's 5 lines; the fifth is in
+  `switcher.py`'s `_active_slot`, below).** Session launches now
   drop `CLAUDE_SECURESTORAGE_CONFIG_DIR` along with the auth overrides
   (`_probe_env`, used by both the auth-status probe and the launch), with a
   warning when it was set: a claude started in a profile reads the profile's
@@ -952,8 +954,8 @@ Read in full, the lines the gate flagged and the code around them:
 - **`switcher.py`, which slot is live (`_active_slot`, #489).** The slot is
   decided from the live login (its account ids, then which backup holds its
   lineage), with the account `.claude.json` names as the fallback. With
-  `CLAUDE_SECURESTORAGE_CONFIG_DIR` set, or the live store unreadable, the
-  label alone answers. Its answer licenses no write: the checks under a lock
+  `CLAUDE_SECURESTORAGE_CONFIG_DIR` set (the gate's fifth line, a read of
+  it), or the live store unreadable, the label alone answers. Its answer licenses no write: the checks under a lock
   before a credential is written are unchanged, and the switch classifier
   gains the login's account ids when the profile lookup fails
   (`_verdict_without_lookup`, #565): another slot's ids give `foreign`
@@ -997,15 +999,21 @@ unchanged.
 | `1.4.0` | sdist | `c0a0e61ddd3a0ddd81033a11671ce97d0da8efa289d1b7654ea3d50f8806c19d` |
 
 **Fork merge `581b7e6`** (`git merge --no-ff v1.4.0`). It conflicted in two
-files, each resolved by keeping both sides:
+files:
 - `src/claude_swap/cli.py`: the fork's Codex import beside upstream's
   `SessionError` import.
 - `README.md`: the fork's install-at-`audited` lines kept, and its `docs/`
-  links relative, upstream's new `docs/session-mode.md` link included.
+  links relative, upstream's new `docs/session-mode.md` link included (made
+  relative in its other mention too). Upstream's sentence under Updating
+  ("It finds your uv or pipx install…") was dropped: the fork's comment on
+  `cswap upgrade` says it.
 
 The fork's own `src/` patch on top of upstream is line for line the one
 `e4a092c` carried. `pyproject.toml` and `uv.lock` equal the tag's.
-`uv run pytest -q -n 4`: 6267 passed, 20 skipped. A wheel built from
+`uv run pytest -q -n 4`: 6267 passed, 20 skipped. The upstream test delta
+that ran was swept for network and process calls: two local
+`python -c` import checks (`subprocess.run([sys.executable, ...])`), and a
+mocked `urlopen`; nothing else. A wheel built from
 `git archive 581b7e6` with `uv build` holds exactly `src/claude_swap/`
 (59 files, byte-identical), no `.pth`, the two console scripts, and
 `Requires-Dist` `textual`, `truststore` and `rumps` (the `menubar` extra)
