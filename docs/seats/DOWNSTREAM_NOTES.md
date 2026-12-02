@@ -70,6 +70,11 @@ State as of 2026-12-02 (after the v1.4.0 adoption).
 - README's Installation section installs this fork at `audited` (32b4f78, 2026-11-17, for a second user of the fork);
   keep the fork's lines when an upstream merge conflicts there, and its `docs/` links relative.
 
+## Day line
+
+- The channel `claude-swap` exists (first day line posted 2026-12-02, topic `daily`, message 645398803), though the
+  priming still says it does not; post the line on each day this seat adopts something.
+
 ## Open with the person
 
 - **No leak word list** (2026-11-25): fork-keeper checks every commit before a push to this public fork with the kit's
