@@ -925,19 +925,105 @@ The fork's own `src/` patch on top of upstream is line for line the one
 `Requires-Dist` `textual`, `truststore` and `rumps` (the `menubar` extra)
 only.
 
+### Also audited: `1.4.0`, and the fork merge `581b7e6`
+
+Read on 2026-12-02 by the `downstream` seat while the person was away, and
+**adopted on the read** (no new host, process, persistence or dependency; the
+published artifacts equal the tag). `v1.3.0 → v1.4.0` is 26 upstream commits,
+12 files under `src/`, three new (`list_view.py`, `usage_bars.py`,
+`usage_rows.py`); `pyproject.toml` changes only the version.
+
+Read in full, the lines the gate flagged and the code around them:
+
+- **`session.py`, environment (the gate's 5 lines).** Session launches now
+  drop `CLAUDE_SECURESTORAGE_CONFIG_DIR` along with the auth overrides
+  (`_probe_env`, used by both the auth-status probe and the launch), with a
+  warning when it was set: a claude started in a profile reads the profile's
+  own login, not the caller's store. A tightening. `_default_login_account`
+  pops `CLAUDE_CONFIG_DIR` for one local read of the default login and puts
+  it back in a `finally`, as `_default_login_signed_out` already did.
+  `cswap run` now holds the `(email, organizationUuid)` it settled on and
+  re-reads the slot before a profile is reused and, under `lock_file`,
+  before one is seeded; another account there stops the launch. No network,
+  no new exec.
+- **`oauth.py`, `login_account_ids`.** Reads `accountUuid` and
+  `organizationUuid` from the stored login's `claudeAiOauth`. Local parse
+  only; no request.
+- **`switcher.py`, which slot is live (`_active_slot`, #489).** The slot is
+  decided from the live login (its account ids, then which backup holds its
+  lineage), with the account `.claude.json` names as the fallback. With
+  `CLAUDE_SECURESTORAGE_CONFIG_DIR` set, or the live store unreadable, the
+  label alone answers. Its answer licenses no write: the checks under a lock
+  before a credential is written are unchanged, and the switch classifier
+  gains the login's account ids when the profile lookup fails
+  (`_verdict_without_lookup`, #565): another slot's ids give `foreign`
+  (safety copy, never written into a slot), this slot's `own-rotated`.
+- **`switcher.py`, credential writers.** `_write_account_credentials` skips
+  invalidating the session profile when the write keeps the backup's refresh
+  token, and clears the stale marker when the backup caught up with the
+  profile (read strictly). `swap` and `move` refuse while a slot's refresh
+  holds its consume lock (`FileLock(.consume-N.lock)`, tried once), and adopt
+  a login an earlier refresh set aside before relocating (#640). A
+  quarantined slot's renewed session-profile login is adopted into its
+  backup under the usage lease and `lock_file`, through the existing
+  `_adopt_session_credential_locked` (#629, #643). All local files, all
+  through the existing atomic writers.
+- **`transfer.py`, export.** The live login and the live `.claude.json` are
+  each read once; the live config goes into the export only while it names
+  the live login's account.
+- **`cli.py`.** `cswap run --require-session` refuses an unmapped directory
+  instead of launching plain claude (#633).
+- **The three new modules**, read whole: `usage_rows.py` builds the usage
+  rows (moved out of `switcher.py`), `usage_bars.py` holds the bar and its
+  colours, `list_view.py` draws them with Rich into a `StringIO` console
+  sized by `shutil.get_terminal_size`. Display only, no I/O. `rich` is
+  imported directly now; it was already in `uv.lock` at `1.3.0`, pulled in
+  by `textual`.
+
+Swept by the gate only: `menubar.py` (macOS only, adopted on the read: the
+config's named account is compared with the last name seen), `printer.py`
+(`stdout_is_terminal`, `current_theme`), `tui/theme.py` and `tui/widgets.py`
+(colours moved into `usage_bars.py`).
+
+**Published `1.4.0` == its tag.** `redflag.sh 1.4.0 --baseline 1.3.0 --repo .
+--git-ref v1.4.0`: the PyPI SHA256s verify, all 49 package files match the
+tag, the wheel and sdist ship identical code, only known hosts. Its one red
+flag is the 5 environment lines above, read; runtime dependencies are
+unchanged.
+
+| Release | Artifact | SHA256 |
+|---|---|---|
+| `1.4.0` | wheel | `7eeec57b7de25994b330d4da6c15b733fd81b6aaaa09e3bfd23748ec8259eee5` |
+| `1.4.0` | sdist | `c0a0e61ddd3a0ddd81033a11671ce97d0da8efa289d1b7654ea3d50f8806c19d` |
+
+**Fork merge `581b7e6`** (`git merge --no-ff v1.4.0`). It conflicted in two
+files, each resolved by keeping both sides:
+- `src/claude_swap/cli.py`: the fork's Codex import beside upstream's
+  `SessionError` import.
+- `README.md`: the fork's install-at-`audited` lines kept, and its `docs/`
+  links relative, upstream's new `docs/session-mode.md` link included.
+
+The fork's own `src/` patch on top of upstream is line for line the one
+`e4a092c` carried. `pyproject.toml` and `uv.lock` equal the tag's.
+`uv run pytest -q -n 4`: 6267 passed, 20 skipped. A wheel built from
+`git archive 581b7e6` with `uv build` holds exactly `src/claude_swap/`
+(59 files, byte-identical), no `.pth`, the two console scripts, and
+`Requires-Dist` `textual`, `truststore` and `rumps` (the `menubar` extra)
+only.
+
 ### To run exactly the audited version
 
 ```bash
-uv tool install 'claude-swap==1.3.0'       # current stable — verified clean
+uv tool install 'claude-swap==1.4.0'       # current stable — verified clean
 # or the audited fork commit (pin the full sha; a branch name moves):
-uv tool install --force --reinstall 'claude-swap @ git+https://github.com/winternewt/claude-swap.git@e4a092ce702f225ac2d6413c57b3002cf17158dd'
+uv tool install --force --reinstall 'claude-swap @ git+https://github.com/winternewt/claude-swap.git@581b7e663220a4c1f8d275c54eede002c37fb7db'
 # or follow the fork's audited tag (what `cswap upgrade` runs):
 uv tool install --force --reinstall 'claude-swap @ git+https://github.com/winternewt/claude-swap.git@audited'
 ```
 
-Any commit after `e4a092c` that touches `src/` or `pyproject.toml` is
+Any commit after `581b7e6` that touches `src/` or `pyproject.toml` is
 **unaudited**. The `audited` tag points at the commit that records this
-sentence. Its code is `e4a092c`'s: the commits after it touch only this file
+sentence. Its code is `581b7e6`'s: the commits after it touch only this file
 and `docs/`.
 
 **Marker history** (the old commit is recorded here before each move, as the
@@ -954,7 +1040,8 @@ seat's grant requires):
 | 2026-11-21 | `77facd7` | `d73a8ef` | `348c385` |
 | 2026-11-21 | `d73a8ef` | `f2d5228` | `7474b28` |
 | 2026-11-26 | `f2d5228` | `ee6db49` | `6aa982f` |
-| 2026-11-30 | `ee6db49` | the commit adding this row | `e4a092c` |
+| 2026-11-30 | `ee6db49` | `f77f559` | `e4a092c` |
+| 2026-12-02 | `f77f559` | the commit adding this row | `581b7e6` |
 
 ---
 
