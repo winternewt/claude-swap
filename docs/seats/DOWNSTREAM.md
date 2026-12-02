@@ -77,8 +77,8 @@ asked in chat while they are present. Two kinds of finding usually do not go, an
 ## Day line
 
 Per the base: one line a day it adopted something, to this repository's channel, `claude-swap`, topic
-`daily`. That channel does not exist yet: the kit's admin seat makes it, private, with the person in it;
-until then the seat posts no day line and says so once.
+`daily`. The channel exists (the first line went out 2026-12-02, after the v1.4.0 adoption, message 645398803).
+Agreed: nothing checks it beyond the watchdog's first-prompt reminder.
 
 ## Before a reset
 
