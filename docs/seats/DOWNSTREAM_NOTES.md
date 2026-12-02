@@ -1,12 +1,13 @@
 # Downstream seat — notes
 
-State as of 2026-12-02.
+State as of 2026-12-02 (after the v1.4.0 adoption).
 
 ## Marker
 
-- `audited` (a tag) → the commit recording the v1.3.0 audit (2026-11-30; its code is the merge `e4a092c`, read,
-  tests 6081 green, wheel byte-identical), moved from `ee6db49` (the v1.2.0 audit, code `6aa982f`).
+- `audited` (a tag) → `d6994a5`, the commit recording the v1.4.0 audit (2026-12-02; its code is the merge `581b7e6`,
+  read, tests 6267 green, wheel byte-identical), moved from `f77f559` (the v1.3.0 audit, code `e4a092c`).
   The OpenAI/ChatGPT hosts are approved (the person, desk #373, 2026-11-21: "chck and merge").
+  Installed here by `cswap upgrade` (1.3.0 → 1.4.0, direct_url at `d6994a5`); `cswap status` checked.
 - It moves under the kit's D101 grant: only `refs/tags/audited`, only to a descendant, with the old
   commit recorded first.
 
@@ -47,9 +48,9 @@ State as of 2026-12-02.
 
 ## Upstream
 
-- Last release adopted: `v1.3.0`, merged at `e4a092c` on 2026-11-30, on the read (no red flag; the person away;
-  tagged upstream 2026-11-29 21:06 +0300, found at the next day's tag check: no upstream watcher yet, kit #26). Before
-  it, `v1.2.0` at `6aa982f`.
+- Last release adopted: `v1.4.0`, merged at `581b7e6` on 2026-12-02, on the read (no red flag; the person away;
+  tagged upstream 2026-12-02 12:58 +0300, found at this session's start-up fetch: no upstream watcher yet, kit #26).
+  Before it, `v1.3.0` at `e4a092c`.
 - **Mac-only changes are accepted without asking** (the person, 2026-11-09, desk #226), and **a Linux change that is
   no red flag is adopted on the read too**, then told to the person as an informational changelog in the session's
   report (the person, 2026-11-15; this seat runs no weekly retro). Only a red flag goes to the desk. See
@@ -57,6 +58,12 @@ State as of 2026-12-02.
 - The merge keeps the fork's `UPGRADE_COMMANDS` and drops upstream's release-cooldown notice (it points at
   `uv tool upgrade`); expect that conflict again in `update_check.py` and `tests/test_update_check.py`, and in
   `tests/conftest.py` beside the usage-server socket line.
+- v1.4.0 conflicted in `cli.py`'s imports (the fork's Codex import beside upstream's) and in README: keep the fork's
+  install-at-`audited` lines, make each upstream `realiti4/.../blob/main/docs/` link relative, and drop upstream's
+  "It finds your uv or pipx install" line under Updating (the fork's comment says it). Check the fork's patch with
+  `git diff v1.3.0 OLDMERGE` against `git diff --cached vNEW` over `src/ pyproject.toml uv.lock`, `+`/`-` lines only.
+- The path check on a merge push flags upstream's test placeholders (`/somewhere/else`); judge only the fork-authored
+  added lines (the audit commit, the conflict resolutions).
 - Tests run as `nice -n 19 uv run pytest -q` on this machine (the guard accepts nice 15 to 19 since 2026-11-27, the kit runs 18; the person's CLAUDE.md still says 19): a user-wide hook refuses a test run without it (the
   machine's sysadmin seat, on the person's word, 2026-11-19).
 - README's Installation section installs this fork at `audited` (32b4f78, 2026-11-17, for a second user of the fork);
