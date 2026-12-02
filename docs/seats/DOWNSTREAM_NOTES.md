@@ -72,8 +72,8 @@ State as of 2026-12-02 (after the v1.4.0 adoption).
 
 ## Day line
 
-- The channel `claude-swap` exists (first day line posted 2026-12-02, topic `daily`, message 645398803), though the
-  priming still says it does not; post the line on each day this seat adopts something.
+- The channel `claude-swap` exists (first day line posted 2026-12-02, topic `daily`, message 645398803); the priming
+  says so since b0f26e2. Post the line on each day this seat adopts something.
 
 ## Open with the person
 
