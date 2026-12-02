@@ -1418,3 +1418,4 @@ on a new machine, which nothing here runs.
 | 2026-12-02 | v0.1.317 → v0.1.318 (moved) | 0 clean | nothing on the watched paths | Moved by `scripts/kittrack.py move`, per the standing adoption. Installed copy == tag. |
 | 2026-12-02 | v0.1.318 → v0.1.319 (moved) | 1 read | the reading in the row above, approved by the person (standing grant 2026-11-09) | Moved by `scripts/kittrack.py move`, per the standing adoption. Installed copy == tag. |
 | 2026-12-02 | v0.1.319 → v0.1.320 (moved) | 1 read | the reading in the row above, approved by the person (standing grant 2026-10-21) | Moved by `scripts/kittrack.py move`, per the standing adoption. Installed copy == tag. |
+| 2026-12-02 | v0.1.320 → v0.1.321 (moved) | 1 read | the reading in the row above, approved by the person (standing grant 2026-10-21) | Moved by `scripts/kittrack.py move`, per the standing adoption. Installed copy == tag. |
