@@ -62,7 +62,7 @@ State as of 2026-12-02 (after the v1.4.0 adoption).
   install-at-`audited` lines, make each upstream `realiti4/.../blob/main/docs/` link relative, and drop upstream's
   "It finds your uv or pipx install" line under Updating (the fork's comment says it). Check the fork's patch with
   `git diff v1.3.0 OLDMERGE` against `git diff --cached vNEW` over `src/ pyproject.toml uv.lock`, `+`/`-` lines only.
-- The path check on a merge push flags upstream's test placeholders (`/somewhere/else`); judge only the fork-authored
+- The path check on a merge push flags upstream's test placeholder paths; judge only the fork-authored
   added lines (the audit commit, the conflict resolutions).
 - Tests run as `nice -n 19 uv run pytest -q` on this machine (the guard accepts nice 15 to 19 since 2026-11-27, the kit runs 18; the person's CLAUDE.md still says 19): a user-wide hook refuses a test run without it (the
   machine's sysadmin seat, on the person's word, 2026-11-19).
