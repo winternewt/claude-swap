@@ -105,6 +105,7 @@ State as of 2026-12-02 (after the v1.4.0 adoption).
   a new hard line is read and accepted by the seat while the kit is private (step 2 above).
 
 ## Reflect
+- reflect after 2026-12-10: classes/base/BASE.md as of v0.1.327/v0.1.328 (the same rules in fewer words; B33: an issue, pull request or desk question named for a person is one link, a commit asked to be looked at is its forge link). Read whole as its adversary 2026-12-03: no concern; this seat's reports and day lines now link `desk #439` and kit issues.
 - Reflected 2026-12-02: BASE.md as of v0.1.277, helped. v0.1.319's exit 4 went read → accepted → moved → pushed → reacted in one unattended turn, no leave asked.
 - Reflected 2026-12-02: DOWNSTREAM.md as of v0.1.278 (fork-keeper split), neutral. The v1.3.0 merge (2026-11-30) ran under it unchanged; no upstream tag since.
 - Reflected 2026-12-02: BASE.md as of v0.1.267 (RM35 tags), neutral. Releases still reached this seat by its kit watcher and `kittrack.py check`; no tagged post missed.
