@@ -75,6 +75,8 @@ State as of 2026-12-03 (kit pin v0.1.329; upstream v1.4.0 adopted 2026-12-02).
 - The channel `claude-swap` exists (first day line posted 2026-12-02, topic `daily`, message 645398803); the priming
   says so since b0f26e2. Post the line on each day this seat adopts something.
 
+- **To file to the kit (unattended)**: 2026-12-03, v0.1.329's Stop hook (credential rule L278) blocked a report whose only "clear" was the seat's own context reset (`watchdog.sh clear`, "the kit clears this session and takes the seat again"); no login, token, key or cookie was offered. A false positive on the kit's own reset wording: file with `report-to-kit`.
+
 ## Open with the person
 
 - **No leak word list** (2026-11-25): fork-keeper checks every commit before a push to this public fork with the kit's
