@@ -75,7 +75,7 @@ State as of 2026-12-03 (kit pin v0.1.329; upstream v1.4.0 adopted 2026-12-02).
 - The channel `claude-swap` exists (first day line posted 2026-12-02, topic `daily`, message 645398803); the priming
   says so since b0f26e2. Post the line on each day this seat adopts something.
 
-- **To file to the kit (unattended)**: 2026-12-03, v0.1.329's Stop hook (credential rule L278) blocked a report whose only "clear" was the seat's own context reset (`watchdog.sh clear`, "the kit clears this session and takes the seat again"); no login, token, key or cookie was offered. A false positive on the kit's own reset wording: file with `report-to-kit`.
+- Filed 2026-12-03 as kit [#872](https://github.com/winternewt/agent-seat-blueprints/issues/872): the credential gate (L278) blocks a seat's own reset unless worded "I'll/I can/I will clear this session"; reproduced with `offers()` on v0.1.329. Until it lands, word a reset as "I'll clear this session".
 
 ## Open with the person
 
@@ -116,11 +116,11 @@ State as of 2026-12-03 (kit pin v0.1.329; upstream v1.4.0 adopted 2026-12-02).
 - Reflected 2026-11-30: BASE.md as of v0.1.260, neutral. The 170,000-token notice led to a reset with a handoff on 2026-11-29; the handoff arrived whole and the next session worked from it. This seat made no worktree, so the `unlocked:` line went unused.
 - reflect after 2026-12-06: classes/base/BASE.md as of v0.1.302 (a wake let go in a turn that only read counts as noise by itself; unsure, or a turn that also acted, presses the button, never counted twice; L245). Read as its adversary 2026-11-29: no concern.
 - reflect after 2026-12-06: classes/base/BASE.md as of v0.1.300 (the `nothing` button is the one the session start lists, no longer the listing's last line). Read as its adversary 2026-11-29: no concern; wording only.
-- reflect after 2026-12-03: classes/base/BASE.md as of v0.1.286 (a wake let go with no tool call counts as needed-nothing by itself; the button otherwise). Read as its adversary 2026-11-26: no concern. Auto-mode rule 30 (Codex delegation) is excluded here by `outside = "never"`.
+- Reflected 2026-12-03: BASE.md as of v0.1.286 (a wake let go with no tool call counts itself), neutral. Wakes since were kit moves that acted; none let go silently needed the button.
 - reflect after 2026-12-04: classes/base/BASE.md as of v0.1.289 (a context notice at 170,000 tokens where a reset with a handoff pays; each seat's first answer to a person's message that reached several seats is carried to the others, L213). Read as its adversary 2026-11-27: no concern; this seat shares no channel thread with other seats on the person's posts.
 - reflect after 2026-12-04: classes/base/BASE.md as of v0.1.290 (a muted thread shows its posts at the next prompt and wakes only for a team person's, the lead's or its stand-in's mention, which lifts the mute). Read as its adversary 2026-11-27: no concern; this seat mutes nothing.
 - reflect after 2026-12-04: classes/base/BASE.md as of v0.1.291 (a hibernating repository wakes none of its seats, a person's message included, until a maintainer's `pace: unset`). Read as its adversary 2026-11-27: no concern; an upstream tag that arrives during hibernation waits, which costs nothing, as nothing watches upstream tags yet (kit #26).
 - reflect after 2026-12-05: classes/base/BASE.md as of v0.1.294 (a wish a seat or peer filed is decided like any item; only a real fork goes to the desk, D228). Read as its adversary 2026-11-28: no concern; this seat files no wishes for the person.
-- reflect after 2026-12-03: classes/forkkeeper/FORK_KEEPER.md and classes/base/BASE.md as of v0.1.285 (the forge login's `workflow` scope; a step handed to the person carries its exact action). Read as their adversary 2026-11-26: no concern; this machine's token has `workflow`, and this seat's desk questions already name their commands.
+- Reflected 2026-12-03: FORK_KEEPER.md and BASE.md as of v0.1.285 (`workflow` scope; exact actions), neutral. The v1.4.0 merge push went through; no step was handed to the person since.
 - Reflected 2026-12-01: BASE.md as of v0.1.265, helped. Six `[seat wake] N new` prompts on 2026-11-30 and 12-01 were taken as pointers that grant nothing: each kit move ran under the notes' standing grant, the other repositories' posts were let go with `nothing`, and no prompt was read as the person's word.
 
