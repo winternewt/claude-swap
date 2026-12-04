@@ -79,6 +79,14 @@ State as of 2026-12-03 (kit pin v0.1.329; upstream v1.4.0 adopted 2026-12-02).
 
 ## Open with the person
 
+- **Kit v0.1.332 held: desk [#577](https://github.com/fogbank-isles/desk/issues/577)** (2026-12-05, S3, default: stay on v0.1.331).
+  The gate stopped hard (exit 4) on the kit's new `tested` tag, which its bin/release.py moves forward to the newest
+  release whose suite passed (v0.1.330 -> v0.1.331 commits, forward). Option 1 is ready, uncommitted in the working
+  tree: `tested` added to `MARKERS` in scripts/kitgate.py, two tests in tests/test_kitgate.py (30 pass). The auto-mode
+  classifier refused committing it with the re-gate as "undermining oversight" (rightly: a moved tag is the person's).
+  On their 1: commit those two files, `kittrack.py move vNEWEST`, read, record, `move --approved`. On 2: `git checkout --
+  scripts/kitgate.py tests/test_kitgate.py`, and each release waits on the desk.
+
 - **No leak word list** (2026-11-25): fork-keeper checks every commit before a push to this public fork with the kit's
   `bin/leak-check.sh`; this clone has no `.leak_words`, so only the absolute-path check runs (today's pushes: clean). Put to the desk 2026-11-26 as #439 (blocks nothing; default: the path check alone).
   Asked the person in chat which words it should hold; default: the absolute-path check alone, said at each push.
