@@ -1530,3 +1530,4 @@ on a new machine, which nothing here runs.
 | 2026-12-03 | v0.1.327 → v0.1.328 (moved) | 1 read | the reading in the row above, approved by the person (standing grant 2026-10-21) | Moved by `scripts/kittrack.py move`, per the standing adoption. Installed copy == tag. |
 | 2026-12-03 | v0.1.328 → v0.1.329 (moved) | 1 read | the reading in the row above, approved by the person (standing grant 2026-10-21) | Moved by `scripts/kittrack.py move`, per the standing adoption. Installed copy == tag. |
 | 2026-12-04 | v0.1.329 → v0.1.330 (moved) | 1 read | the reading in the row above, approved by the person (standing grant 2026-10-21) | Moved by `scripts/kittrack.py move`, per the standing adoption. Installed copy == tag. |
+| 2026-12-04 | v0.1.330 → v0.1.331 (moved) | 1 read | the reading in the row above, approved by the person (standing grant 2026-10-21) | Moved by `scripts/kittrack.py move`, per the standing adoption. Installed copy == tag. |
