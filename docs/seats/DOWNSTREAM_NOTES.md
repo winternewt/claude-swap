@@ -1,6 +1,6 @@
 # Downstream seat — notes
 
-State as of 2026-12-06 (kit pin v0.1.331, v0.1.332 to v0.1.340 held on desk #577; upstream v1.5.0 adopted 2026-12-06).
+State as of 2026-12-06 (kit pin v0.1.340, trusted while private; upstream v1.5.0 adopted 2026-12-06).
 
 ## Marker
 
@@ -14,6 +14,9 @@ State as of 2026-12-06 (kit pin v0.1.331, v0.1.332 to v0.1.340 held on desk #577
 ## Seats kit
 
 - The seat runs on kit v0.1.340; its watchdog was restarted on that copy by `stop` + `punch-in`.
+- **Since 2026-12-06, while the kit is private: `scripts/kittrack.py move --trusted`**, no gate, no reading, no desk
+  (docs/TRUST.md; docs/seats/DOWNSTREAM.md). Then `git push origin main` and `watchdog.py react ID` on the
+  announcement. The gated procedure below returns once the watcher says the kit reads without credentials.
 - **Standing adoption, behind the gate** (the person, 2026-10-17: "auto-adopt further ones";
   2026-10-18: "build the gate and threat model, this repo is sensitive"; 2026-10-21: the kit can no
   longer move this pin, so the seat tracks it itself). The trigger is the seat's watcher
@@ -83,14 +86,14 @@ State as of 2026-12-06 (kit pin v0.1.331, v0.1.332 to v0.1.340 held on desk #577
 
 ## Open with the person
 
-- **Kit v0.1.332 held: desk [#577](https://github.com/fogbank-isles/desk/issues/577)** (2026-12-05, S3, default: stay on v0.1.331;
-  unanswered at 2026-12-06 ~16:00 UTC, v0.1.339 and v0.1.340 since out and waiting too).
-  The gate stopped hard (exit 4) on the kit's new `tested` tag, which its bin/release.py moves forward to the newest
-  release whose suite passed (v0.1.330 -> v0.1.331 commits, forward). Option 1 is ready, uncommitted in the working
-  tree: `tested` added to `MARKERS` in scripts/kitgate.py, two tests in tests/test_kitgate.py (30 pass). The auto-mode
-  classifier refused committing it with the re-gate as "undermining oversight" (rightly: a moved tag is the person's).
-  On their 1: commit those two files, `kittrack.py move vNEWEST`, read, record, `move --approved`. On 2: `git checkout --
-  scripts/kitgate.py tests/test_kitgate.py`, and each release waits on the desk.
+- **Desk [#577](https://github.com/fogbank-isles/desk/issues/577) withdrawn, decided elsewhere** (2026-12-06): the person,
+  "until kit is public, you move it no questions asked ... Should've been kit defect, grant request, not my item".
+  The kit is trusted while private (2446567, handed by agents-kit/builder): on the watcher's line, `kittrack.py move
+  --trusted`, then push and react; no reading, no desk. The `tested` marker fix landed anyway (aebe9ef) for the gate's
+  return once the kit is public.
+- **To build, `unattended`: true autobump.** The watcher only names `move vX --trusted`; having it run the move
+  itself needs the watchdog restart moved out of the watcher's own process (a `stop` would kill the watcher
+  mid-move). Until then the seat runs the named command on the wake.
 
 - **No leak word list** (2026-11-25): fork-keeper checks every commit before a push to this public fork with the kit's
   `bin/leak-check.sh`; this clone has no `.leak_words`, so only the absolute-path check runs (today's pushes: clean). Put to the desk 2026-11-26 as #439 (blocks nothing; default: the path check alone).
