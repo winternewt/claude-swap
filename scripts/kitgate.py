@@ -13,8 +13,9 @@ source, never the installed copy, and lists what changed on the paths a login co
 The source comes from a bare mirror of the kit's repository, kept in .kitgate/kit.git at this
 repository's root (ignored by git) and fetched on every run. A tag that moved since the mirror
 saw it is refused by the fetch, which stops the gate. The kit's markers claude-latest and
-codex-latest move at each release by design (its D221): each is taken in only when it moved
-forward to a commit a release tag names, and stops the gate otherwise.
+codex-latest (its D221), and tested (bin/release.py, from v0.1.331: the newest release its suite
+passed), move at each release by design: each is taken in only when it moved forward to a commit a
+release tag names, and stops the gate otherwise.
 
 EXIT STATUS
   0  clean: nothing on the watched paths changed; the pin moves without asking the person.
@@ -100,8 +101,9 @@ class HardStop(Exception):
     pass
 
 
-# Tags the kit moves by design (D221): checked by marker(), never refused as moved.
-MARKERS = ("claude-latest", "codex-latest")
+# Tags the kit moves by design (D221; tested, bin/release.py's advance_tested): checked by marker(),
+# never refused as moved.
+MARKERS = ("claude-latest", "codex-latest", "tested")
 
 
 def configure(source: str, mirror: Path) -> None:
