@@ -1,13 +1,13 @@
 # Downstream seat — notes
 
-State as of 2026-12-06 (kit pin v0.1.331, v0.1.332 to v0.1.338 held on desk #577; upstream v1.4.0 adopted 2026-12-02).
+State as of 2026-12-06 (kit pin v0.1.331, v0.1.332 to v0.1.340 held on desk #577; upstream v1.5.0 adopted 2026-12-06).
 
 ## Marker
 
-- `audited` (a tag) → `d6994a5`, the commit recording the v1.4.0 audit (2026-12-02; its code is the merge `581b7e6`,
-  read, tests 6267 green, wheel byte-identical), moved from `f77f559` (the v1.3.0 audit, code `e4a092c`).
+- `audited` (a tag) → `b95ec02`, the commit recording the v1.5.0 audit (2026-12-06; its code is the merge `f61787d`,
+  read, tests 6464 green, wheel byte-identical), moved from `d6994a5` (the v1.4.0 audit, code `581b7e6`).
   The OpenAI/ChatGPT hosts are approved (the person, desk #373, 2026-11-21: "chck and merge").
-  Installed here by `cswap upgrade` (1.3.0 → 1.4.0, direct_url at `d6994a5`); `cswap status` checked.
+  Installed here by `cswap upgrade` (1.4.0 → 1.5.0, direct_url at `b95ec02`); `cswap status` checked.
 - It moves under the kit's D101 grant: only `refs/tags/audited`, only to a descendant, with the old
   commit recorded first.
 
@@ -49,9 +49,13 @@ State as of 2026-12-06 (kit pin v0.1.331, v0.1.332 to v0.1.338 held on desk #577
 
 ## Upstream
 
-- Last release adopted: `v1.4.0`, merged at `581b7e6` on 2026-12-02, on the read (no red flag; the person away;
-  tagged upstream 2026-12-02 12:58 +0300, found at this session's start-up fetch: no upstream watcher yet, kit #26).
-  Before it, `v1.3.0` at `e4a092c`.
+- Last release adopted: `v1.5.0`, merged at `f61787d` on 2026-12-06, on the read (the person away; tagged upstream
+  2026-12-05 21:28 +0300, found at this session's start-up fetch: no upstream watcher yet, kit #26). The gate's two
+  red flags were `claude.ai` as a download link in error text, never requested, and `cswap desktop`'s macOS/Windows
+  process starts, unreachable on Linux. Before it, `v1.4.0` at `581b7e6`.
+- v1.5.0 also conflicted in `appearance.py`'s `cli_should_probe` (the fork's `codex … run` skip beside upstream's
+  `run`/`rc` set). `git commit --only` cannot conclude a merge: stage the resolutions by path and keep unrelated
+  modified files unstaged.
 - **Mac-only changes are accepted without asking** (the person, 2026-11-09, desk #226), and **a Linux change that is
   no red flag is adopted on the read too**, then told to the person as an informational changelog in the session's
   report (the person, 2026-11-15; this seat runs no weekly retro). Only a red flag goes to the desk. See
@@ -79,7 +83,8 @@ State as of 2026-12-06 (kit pin v0.1.331, v0.1.332 to v0.1.338 held on desk #577
 
 ## Open with the person
 
-- **Kit v0.1.332 held: desk [#577](https://github.com/fogbank-isles/desk/issues/577)** (2026-12-05, S3, default: stay on v0.1.331).
+- **Kit v0.1.332 held: desk [#577](https://github.com/fogbank-isles/desk/issues/577)** (2026-12-05, S3, default: stay on v0.1.331;
+  unanswered at 2026-12-06 ~16:00 UTC, v0.1.339 and v0.1.340 since out and waiting too).
   The gate stopped hard (exit 4) on the kit's new `tested` tag, which its bin/release.py moves forward to the newest
   release whose suite passed (v0.1.330 -> v0.1.331 commits, forward). Option 1 is ready, uncommitted in the working
   tree: `tested` added to `MARKERS` in scripts/kitgate.py, two tests in tests/test_kitgate.py (30 pass). The auto-mode
