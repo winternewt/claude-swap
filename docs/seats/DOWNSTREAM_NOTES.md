@@ -1,6 +1,6 @@
 # Downstream seat — notes
 
-State as of 2026-12-03 (kit pin v0.1.329; upstream v1.4.0 adopted 2026-12-02).
+State as of 2026-12-06 (kit pin v0.1.331, v0.1.332 to v0.1.338 held on desk #577; upstream v1.4.0 adopted 2026-12-02).
 
 ## Marker
 
