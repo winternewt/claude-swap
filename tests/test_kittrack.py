@@ -247,6 +247,7 @@ def test_the_watcher_says_a_failed_move_once_and_does_not_retry(kit, repo):
     out = watch_once(kit, repo, "--move")
     assert pinned(repo) == "v0.1.0", out
     assert out.count("kit v0.1.1: the watcher's trusted move failed (exit 3)") == 1, out
+    assert "is out" not in out  # the failure stands for the release at every later poll
 
 
 def test_the_watcher_without_move_only_names_the_release(kit, repo):
