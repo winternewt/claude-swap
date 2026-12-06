@@ -4,16 +4,17 @@
 backdoor? It handles Claude Code OAuth tokens, so the bar is: tokens must never
 leave the machine except to Anthropic's own endpoints.
 
-**Audit date:** 2026-10-08, extended 2026-10-10, 2026-10-16, 2026-11-04, 2026-11-07, 2026-11-09, 2026-11-14, 2026-11-26, 2026-11-30 and 2026-12-02
+**Audit date:** 2026-10-08, extended 2026-10-10, 2026-10-16, 2026-11-04, 2026-11-07, 2026-11-09, 2026-11-14, 2026-11-26, 2026-11-30, 2026-12-02 and 2026-12-06
 **Versions audited:** `0.26.0`; `0.27.0`, `0.27.1` and `0.27.2`; `0.28.0` and
 `0.29.0`; `0.30.0` and `1.0.0` (see
 [below](#also-audited-0300-and-100-and-the-fork-merge-41cc1fb)); `1.1.0` (see
 [below](#also-audited-110-and-the-fork-merge-313ec51)); `1.2.0` (see
 [below](#also-audited-120-and-the-fork-merge-6aa982f)); `1.3.0` (see
-[below](#also-audited-130-and-the-fork-merge-e4a092c)); `1.4.0` (the last adopted, see
-[below](#also-audited-140-and-the-fork-merge-581b7e6));
+[below](#also-audited-130-and-the-fork-merge-e4a092c)); `1.4.0` (see
+[below](#also-audited-140-and-the-fork-merge-581b7e6)); `1.5.0` (the last adopted, see
+[below](#also-audited-150-and-the-fork-merge-f61787d));
 the fork's `0.27.0b1` at commits `33bb12f` and `5a2211f`, its `0.28.0b1` at
-`70dde18`, its `0.29.0` at `babc945`, and its `1.0.0` at `41cc1fb`, its `1.1.0` at `313ec51`, its `1.2.0` at `6aa982f`, its `1.3.0` at `e4a092c`, and its `1.4.0` at `581b7e6` (git installs, which
+`70dde18`, its `0.29.0` at `babc945`, and its `1.0.0` at `41cc1fb`, its `1.1.0` at `313ec51`, its `1.2.0` at `6aa982f`, its `1.3.0` at `e4a092c`, its `1.4.0` at `581b7e6`, and its `1.5.0` at `f61787d` (git installs, which
 `cswap upgrade` installs through the `audited` tag)
 **Previous audits:** 2026-08-14 (`0.25.0`), 2026-06-25 (`0.14.0` / `0.15.0b1`)
 **Auditor:** independent review on the `winternewt` fork
@@ -1019,19 +1020,132 @@ mocked `urlopen`; nothing else. A wheel built from
 `Requires-Dist` `textual`, `truststore` and `rumps` (the `menubar` extra)
 only.
 
+### Also audited: `1.5.0`, and the fork merge `f61787d`
+
+Read on 2026-12-06 by the `downstream` seat while the person was away, and
+**adopted on the read**: no host is contacted that was not before, and no
+new process runs on Linux, nor any persistence or dependency; the published
+artifacts equal the tag. `v1.4.0 → v1.5.0` is 11 upstream commits, 7 files
+under `src/`, one new (`desktop.py`); `pyproject.toml` changes only the
+version.
+
+The gate stopped on two red flags, both read in full:
+
+- **An unknown host, `claude.ai`, in `desktop.py`.** A literal,
+  `DOWNLOAD_URL = "https://claude.ai/download"`, used only inside the two
+  "Is it installed?" error messages of `_start_mac` and `_start_windows`.
+  `desktop.py` imports no network module (the gate's own module list
+  agrees: `oauth.py`, `subscription.py`, `update_check.py`, as before).
+  Flagged by the gate, read, never requested. The gate's host list is
+  unchanged.
+- **31 added lines on processes, `ctypes` and the environment**, all in
+  `desktop.py` (read whole, 731 lines) and its call sites. `cswap desktop`
+  starts a copy of the Claude Desktop app on a data folder of its own,
+  `<backup dir>/desktop/<email-slug>-<hash8>`, through `/usr/bin/open -n -b
+  com.anthropic.claudefordesktop --args --user-data-dir=…` on macOS, with
+  six login-session variables and a fixed `PATH` (the caller's
+  `CLAUDE_CONFIG_DIR` and tokens are left out on purpose), or through the
+  per-user launcher under `%LOCALAPPDATA%\AnthropicClaude` on Windows, with
+  the environment `CreateEnvironmentBlock` gives a new login session.
+  It finds a running copy by `/bin/ps -axww` on macOS, and on Windows by
+  opening the app's `lockfile` for writing (nothing written, the handle
+  closed at once). It brings a copy forward with `osascript`'s JXA
+  `activateWithOptions` by pid. It never reads or writes the app's sign-in;
+  it reads one key, `lastKnownAccountUuid`, from the folder's
+  `config.json`, for display. A start and a folder deletion are ordered by
+  a lock file, `~/.claude/.cswap-desktop.lock`.
+
+**On Linux:** every start and look (`ps`, `open`, `osascript`, the Windows
+launcher) sits behind `desktop.supported()`, false here; `cswap desktop`
+refuses at once. What does run here: `--remove-account` calls
+`remove_profile` on the account's desktop folder, which takes the lock and
+deletes the folder if it exists (it never does on Linux); `--purge` lists
+that root; the TUI's and the CLI's removal prompts ask
+`desktop_removal_note`, which reads the folder's size if it exists.
+
+Read in full besides, the Linux-affecting changes:
+
+- **`oauth.py`, `try_fetch_usage_for_account`** (read whole at the tag).
+  An inactive account's usage request now goes first even when its stored
+  expiry has passed, and the refresh is sent only after the endpoint
+  answers 401, once per call. Before, an expired token was refreshed
+  first. The same two hosts (`api.anthropic.com` for usage,
+  `platform.claude.com` for the refresh); a network failure now spends no
+  refresh token. Active accounts are still never refreshed.
+- **`oauth.py`, `GATE_REFRESH_TIMEOUT_S = 30.0`**, passed by the switcher's
+  consume gate to `try_refresh_oauth_credentials` (was 10 s): a slow reply
+  no longer loses a successor the server already issued.
+- **`switcher.py`, the locked refresh** (credential writers). The owner
+  check under the lock is now `_live_login_is_slots`: the account ids the
+  live login carries decide which slot owns it, the config's label only
+  when they settle nothing. A Keychain read that failed (macOS) defers.
+  Before writing the renewed login to the live store it reads the store a
+  second time, under the config lock; a login that changed meanwhile (a
+  sign-in landed) or a store it cannot read is left alone, the successor
+  staying in the slot's backup. Tighter, all local files, through the
+  existing atomic writers. The rotated-backup resync keeps the config-only
+  check, with a comment saying why.
+- **`switcher.py`, `--remove-account` and `--purge`**: the desktop folder
+  goes first, and refuses while a window runs on it; purge holds window
+  starts (`starts_held`, a no-op on Linux) from its last look until the
+  backup directory is gone. The purge body is re-indented under that
+  block, otherwise unchanged.
+- **`cli.py`**: `cswap rc` / `cswap remote-control`, `cswap run … --
+  remote-control` with `--name`, `--continue` and `--spawn worktree`
+  shortcuts, through the existing `_run_launch` exec of `claude`; and the
+  `desktop` subcommand above. `appearance.py` skips the terminal probe for
+  `rc` as for `run`.
+
+Swept by the gate only: `menubar.py` (macOS only; the removal prompt adds
+the desktop note) and `tui/app.py` (the same note).
+
+**Published `1.5.0` == its tag.** `redflag.sh 1.5.0 --baseline 1.4.0 --repo .
+--git-ref v1.5.0`: the PyPI SHA256s verify, all 50 package files match the
+tag, the wheel and sdist ship identical code. Runtime dependencies are
+unchanged (3 `Requires-Dist` lines).
+
+| Release | Artifact | SHA256 |
+|---|---|---|
+| `1.5.0` | wheel | `73406bd44c4630f50aa192ccf5e5a678adcb494fea3d694617e4714d2b106b16` |
+| `1.5.0` | sdist | `89e8ff9f96c37e0715ee35c2ded8a297ec5e7195cbe1c265285e0a8d16196a84` |
+
+**Fork merge `f61787d`** (`git merge --no-ff v1.5.0`). It conflicted in
+three files:
+- `src/claude_swap/cli.py`: the fork's `codex` dispatch kept above
+  upstream's comment naming `rc`.
+- `src/claude_swap/appearance.py`: the fork's `codex … run` probe skip
+  kept beside upstream's `("run", "rc", "remote-control")`.
+- `README.md`: upstream's doc list, `docs/desktop.md` included, with its
+  `docs/` links relative, as the fork keeps them (two other new mentions
+  made relative too).
+
+The fork's own `src/` patch on top of upstream is line for line the one
+`581b7e6` carried. `pyproject.toml` and `uv.lock` equal the tag's.
+`nice -n 18 uv run pytest -q -n 4`: 6464 passed, 23 skipped (two of the
+passes are uncommitted kit-gate tests, `tests/test_kitgate.py`, outside the
+package). The upstream test delta was swept for network and process calls:
+`python -m claude_swap` subprocesses, one launching a stand-in `claude`
+from a temporary `PATH` with an empty home and every auth override
+removed; mocked `ps`/`open`/`osascript` results; a recorded `Popen`; and
+mocked 401/429/503 replies of the usage URL. A new autouse fixture refuses
+any real Desktop start. A wheel built from `git archive f61787d` with
+`uv build` holds exactly `src/claude_swap/` (60 files, byte-identical), no
+`.pth`, the two console scripts, and `Requires-Dist` `textual`,
+`truststore` and `rumps` (the `menubar` extra) only.
+
 ### To run exactly the audited version
 
 ```bash
-uv tool install 'claude-swap==1.4.0'       # current stable — verified clean
+uv tool install 'claude-swap==1.5.0'       # current stable — verified clean
 # or the audited fork commit (pin the full sha; a branch name moves):
-uv tool install --force --reinstall 'claude-swap @ git+https://github.com/winternewt/claude-swap.git@581b7e663220a4c1f8d275c54eede002c37fb7db'
+uv tool install --force --reinstall 'claude-swap @ git+https://github.com/winternewt/claude-swap.git@f61787dc355e90d85fa29351dab2f5d4ea84be4e'
 # or follow the fork's audited tag (what `cswap upgrade` runs):
 uv tool install --force --reinstall 'claude-swap @ git+https://github.com/winternewt/claude-swap.git@audited'
 ```
 
-Any commit after `581b7e6` that touches `src/` or `pyproject.toml` is
+Any commit after `f61787d` that touches `src/` or `pyproject.toml` is
 **unaudited**. The `audited` tag points at the commit that records this
-sentence. Its code is `581b7e6`'s: the commits after it touch only this file
+sentence. Its code is `f61787d`'s: the commits after it touch only this file
 and `docs/`.
 
 **Marker history** (the old commit is recorded here before each move, as the
@@ -1049,7 +1163,8 @@ seat's grant requires):
 | 2026-11-21 | `d73a8ef` | `f2d5228` | `7474b28` |
 | 2026-11-26 | `f2d5228` | `ee6db49` | `6aa982f` |
 | 2026-11-30 | `ee6db49` | `f77f559` | `e4a092c` |
-| 2026-12-02 | `f77f559` | the commit adding this row | `581b7e6` |
+| 2026-12-02 | `f77f559` | `d6994a5` | `581b7e6` |
+| 2026-12-06 | `d6994a5` | the commit adding this row | `f61787d` |
 
 ---
 
