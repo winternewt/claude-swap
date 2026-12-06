@@ -172,7 +172,8 @@ def cli_should_probe(argv: list[str], *, colors_enabled: bool) -> bool:
     """Whether the CLI should probe the terminal background before dispatch.
 
     False when colors are off (nothing will render the theme anyway), when
-    the first token is ``run`` (execs a child that takes over the terminal),
+    the first token is ``run``, ``rc`` or ``remote-control`` (each execs a
+    child that takes over the terminal),
     or when ``--json`` is present (the OSC query must never precede
     machine-readable output on stdout).
     """
@@ -182,7 +183,7 @@ def cli_should_probe(argv: list[str], *, colors_enabled: bool) -> bool:
         (arg for arg in argv[1:] if not arg.startswith("-")), None
     ) == "run":
         return False
-    if argv and argv[0] == "run":
+    if argv and argv[0] in ("run", "rc", "remote-control"):
         return False
     if "--json" in argv:
         return False
