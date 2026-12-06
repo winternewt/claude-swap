@@ -91,6 +91,10 @@ State as of 2026-12-06 (kit pin v0.1.340, trusted while private; upstream v1.5.0
   The kit is trusted while private (2446567, handed by agents-kit/builder): on the watcher's line, `kittrack.py move
   --trusted`, then push and react; no reading, no desk. The `tested` marker fix landed anyway (aebe9ef) for the gate's
   return once the kit is public.
+- **Kit v0.1.341 blocked: kit [#978](https://github.com/winternewt/agent-seat-blueprints/issues/978)** (2026-12-06):
+  the client refuses `marketplace add --scope project` because the user-scope settings now pin the same marketplace at
+  v0.1.339. Nothing moved (pin and record at v0.1.340). Retry `move --trusted` once the kit answers; never edit the
+  user-scope settings from this seat.
 - **To build, `unattended`: true autobump.** The watcher only names `move vX --trusted`; having it run the move
   itself needs the watchdog restart moved out of the watcher's own process (a `stop` would kill the watcher
   mid-move). Until then the seat runs the named command on the wake.
