@@ -8,6 +8,8 @@ repo tracks the kit itself.
     kittrack.py check          say what needs the seat, once: a newer release, or a pin moved outside
     kittrack.py watch          the same every --every seconds, each line once (the seat's watcher,
                                [seat.downstream.watch.kit] in .blueprints.toml)
+    kittrack.py watch --move   the same, and each trusted move it names it makes itself, once per release,
+                               saying in one line what it did (the autobump); push is left to the seat
     kittrack.py move [TAG]     the gated move to TAG (default: the newest release), end to end
     kittrack.py move TAG --approved WHERE
                                the same past a gate that said read, once the person approved that
@@ -170,12 +172,41 @@ def status(root: Path, source: str, claude_dir: Path, public_url: str = KIT_URL)
     return lines
 
 
-def watch(root: Path, source: str, claude_dir: Path, every: float, public_url: str = KIT_URL) -> int:
+def autobump(lines: list[str], tried: set[str], hidden: list[str]) -> list[str]:
+    """The watcher's own move: for a line naming a trusted move, run it once per release, in a child whose
+    output is folded into one line (the watch plugin delivers every line it prints). The seat's watchdog
+    is left alone (--no-restart): stopping it here would stop this watcher mid-move."""
+    out = []
+    for line in lines:
+        m = re.search(r"kittrack\.py move (v\d+\.\d+\.\d+) --trusted$", line)
+        if not m or m.group(1) in tried:
+            out.append(line)
+            continue
+        tag = m.group(1)
+        tried.add(tag)
+        p = subprocess.run([sys.executable, str(Path(__file__).resolve()), "move", tag, "--trusted",
+                            "--no-restart", *hidden], capture_output=True, text=True)
+        last = (p.stdout.strip().splitlines() or ["(no output)"])[-1]
+        if p.returncode == 0:
+            out.append(f"kit {tag}: the watcher moved the pin, trusted, committed: git push origin main, "
+                       f"then react to the release's announcement")
+        else:
+            out.append(f"kit {tag}: the watcher's trusted move failed (exit {p.returncode}), not retried for "
+                       f"this release: {last}")
+    return out
+
+
+def watch(root: Path, source: str, claude_dir: Path, every: float, public_url: str = KIT_URL,
+          hidden: list[str] | None = None) -> int:
+    """With hidden (the --move flag), each trusted move the watcher names, it makes itself (autobump)."""
     said: set[str] = set()
+    tried: set[str] = set()
     fails = 0
     while True:
         try:
             lines = status(root, source, claude_dir, public_url)
+            if hidden is not None:
+                lines = autobump(lines, tried, hidden)
             fails = 0
             for line in lines:
                 if line not in said:
@@ -350,6 +381,8 @@ def main() -> int:
     ap.add_argument("--trailer", action="append", default=[], help="move: a line to end the commit message")
     ap.add_argument("--no-restart", action="store_true", help="move: leave the seat's watchdog as it is")
     ap.add_argument("--approved", metavar="WHERE", help="move: the person approved the gate's reading, there")
+    ap.add_argument("--move", action="store_true",
+                    help="watch: make each trusted move it names itself, while the kit is private (autobump)")
     ap.add_argument("--trusted", action="store_true",
                     help="move: no gate and no copy check, while the kit's repository is private")
     ap.add_argument("--root", type=Path, default=ROOT, help=argparse.SUPPRESS)  # tests only
@@ -370,7 +403,12 @@ def main() -> int:
         ap.error("--approved names the tag the person approved")
     try:
         if a.cmd == "watch":
-            return watch(a.root, a.source, a.claude_dir, a.every, a.public_url)
+            hidden = None
+            if a.move:
+                hidden = ["--root", str(a.root), "--source", a.source, "--public-url", a.public_url, "--repo", a.repo,
+                          "--claude", a.claude, "--claude-dir", str(a.claude_dir)]
+                hidden += ["--mirror", str(a.mirror)] if a.mirror else []
+            return watch(a.root, a.source, a.claude_dir, a.every, a.public_url, hidden)
         if a.cmd == "check":
             lines = status(a.root, a.source, a.claude_dir, a.public_url)
             for line in lines:

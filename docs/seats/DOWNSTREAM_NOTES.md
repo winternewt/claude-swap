@@ -95,10 +95,9 @@ State as of 2026-12-06 (kit pin v0.1.340, trusted while private; upstream v1.5.0
   the client refuses `marketplace add --scope project` because the user-scope settings now pin the same marketplace at
   v0.1.339. Nothing moved (pin and record at v0.1.340). Retry `move --trusted` once the kit answers; never edit the
   user-scope settings from this seat.
-- **To build, `unattended`: true autobump.** The watcher only names `move vX --trusted`; having it run the move
-  itself needs the watchdog restart moved out of the watcher's own process (a `stop` would kill the watcher
-  mid-move). Until then the seat runs the named command on the wake.
-
+- **Autobump built** (2026-12-06): the watcher runs `kittrack.py watch --move` and makes each trusted move itself,
+  once per release, with `--no-restart`; its line says moved (then `git push origin main` and react) or failed (once,
+  not retried for that release: a kit defect, `report-to-kit`).
 - **No leak word list** (2026-11-25): fork-keeper checks every commit before a push to this public fork with the kit's
   `bin/leak-check.sh`; this clone has no `.leak_words`, so only the absolute-path check runs (today's pushes: clean). Put to the desk 2026-11-26 as #439 (blocks nothing; default: the path check alone).
   Asked the person in chat which words it should hold; default: the absolute-path check alone, said at each push.

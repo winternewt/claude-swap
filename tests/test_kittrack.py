@@ -208,3 +208,48 @@ def test_trusted_is_refused_once_the_kit_is_public(kit, repo):
     r = track(kit, repo, "move", "--no-restart", "--trusted", public=str(kit))
     assert r.returncode == 3 and "--trusted has ended" in r.stdout, r.stdout
     assert pinned(repo) == "v0.1.0"
+
+
+def watch_once(kit: Path, repo: Path, *extra: str, seconds: float = 8.0, public: str = "") -> str:
+    """The watcher's output over a few polls; it never ends by itself."""
+    d = kit.parent / "claude"
+    d.mkdir(exist_ok=True)
+    fake = kit.parent / "fake_claude.py"
+    fake.write_text(FAKE)
+    wrapper = kit.parent / "claude.sh"
+    wrapper.write_text(f'#!/bin/sh\nexec "{sys.executable}" "{fake}" "$@"\n')
+    wrapper.chmod(0o755)
+    env = {"FAKE_CLAUDE_DIR": str(d), "FAKE_KIT": str(kit), "PATH": "/usr/bin:/bin"}
+    try:
+        subprocess.run([sys.executable, str(TRACK), "watch", "--every", "0.5", *extra, "--root", str(repo),
+                        "--source", str(kit), "--mirror", str(kit.parent / "mirror.git"), "--claude", str(wrapper),
+                        "--claude-dir", str(d), "--repo", "o/kit", "--public-url", public],
+                       capture_output=True, text=True, env=env, timeout=seconds)
+    except subprocess.TimeoutExpired as e:
+        out = e.stdout or b""
+        return out.decode() if isinstance(out, bytes) else out
+    raise AssertionError("the watcher ended")
+
+
+def test_the_watcher_moves_a_trusted_release_itself_once(kit, repo):
+    release(kit, "v0.1.1", {"docs/NOTES.md": "1\n"})
+    out = watch_once(kit, repo, "--move")
+    assert pinned(repo) == "v0.1.1", out
+    assert out.count("kit v0.1.1: the watcher moved the pin, trusted, committed") == 1, out
+    assert "$ " not in out  # the move's own lines stay in the child
+    log = subprocess.run(["git", "-C", str(repo), "log", "-1", "--format=%s"], capture_output=True, text=True).stdout
+    assert "trusted while private" in log
+
+
+def test_the_watcher_says_a_failed_move_once_and_does_not_retry(kit, repo):
+    release(kit, "v0.1.1", {"docs/NOTES.md": "1\n"})
+    (repo / "SECURITY_AUDIT.md").write_text(AUDIT + "| a peer's row |\n")  # the move refuses a changed file
+    out = watch_once(kit, repo, "--move")
+    assert pinned(repo) == "v0.1.0", out
+    assert out.count("kit v0.1.1: the watcher's trusted move failed (exit 3)") == 1, out
+
+
+def test_the_watcher_without_move_only_names_the_release(kit, repo):
+    release(kit, "v0.1.1", {"docs/NOTES.md": "1\n"})
+    out = watch_once(kit, repo, seconds=4.0)
+    assert pinned(repo) == "v0.1.0" and "move v0.1.1 --trusted" in out, out
