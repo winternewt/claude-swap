@@ -12,11 +12,16 @@ repo tracks the kit itself.
     kittrack.py move TAG --approved WHERE
                                the same past a gate that said read, once the person approved that
                                reading (WHERE names their answer, e.g. "desk #55"); never past 3 or 4
+    kittrack.py move [TAG] --trusted
+                               the move with no gate and no check of the installed copy, while the kit's
+                               repository is private; refused once it reads without credentials
 
 While the kit's repository is private, with the person its only builder, the person lets this seat move
 past a gate that said read once the seat has read and recorded it (2026-10-21, "auto move until kit goes
 public"; docs/TRUST.md). check and watch therefore also say when the repository reads without
-credentials: from then on each read goes to the person again.
+credentials: from then on each read goes to the person again. Since 2026-12-06 the kit is trusted while
+private (the person: "until kit is public, you move it no questions asked"; "no gates, skipped checks,
+autobump"): `move --trusted` skips the gate and the copy check, and refuses once the kit is public.
 
 `move` refuses a working tree whose pin differs from HEAD's, or whose files it writes carry changes.
 Then: kitgate.py OLD NEW, stopping on any exit but 0; under the client's lock for plugin moves on
@@ -154,12 +159,14 @@ def public(url: str) -> bool:
 
 def status(root: Path, source: str, claude_dir: Path, public_url: str = KIT_URL) -> list[str]:
     lines = drift(root, claude_dir)
-    if public(public_url):
+    opened = public(public_url)
+    if opened:
         lines.append(f"the kit's repository {public_url} reads without credentials: it is public, and the "
                      f"person's grant to move past a read has ended (docs/TRUST.md). Put each read to the person")
     now, top = pin(root), newest(source)
     if key(top) > key(now):
-        lines.append(f"kit {top} is out, the pin is {now}: scripts/kittrack.py move {top}")
+        lines.append(f"kit {top} is out, the pin is {now}: scripts/kittrack.py move {top}"
+                     + ("" if opened else " --trusted"))
     return lines
 
 
@@ -225,16 +232,23 @@ def back(root: Path, a, old: str) -> None:
                       f"the gate passed. Stop the seat and put it to the person") from e
 
 
+TRUSTED = "trusted while private, the person 2026-12-06"
+
+
 def write_records(root: Path, old: str, new: str, approved: str | None = None) -> None:
     audit = root / AUDIT
     rows = audit.read_text().split("\n")
     head = next(i for i, r in enumerate(rows) if r.startswith("# The seats kit's pin moves"))
     last = max(i for i, r in enumerate(rows) if i > head and re.match(r"\| \d{4}-\d{2}-\d{2} \| v\d", r))
     today = datetime.date.today().isoformat()
-    gate_said, why = (("1 read", f"the reading in the row above, approved by the person ({approved})") if approved
-                      else ("0 clean", "nothing on the watched paths"))
-    rows.insert(last + 1, f"| {today} | {old} → {new} (moved) | {gate_said} | {why} | "
-                          f"Moved by `scripts/kittrack.py move`, per the standing adoption. Installed copy == tag. |")
+    if approved == TRUSTED:
+        gate_said, why, verdict = ("not run", "nothing: " + TRUSTED,
+                                   "Moved by `scripts/kittrack.py move --trusted`; the installed copy not checked. |")
+    else:
+        gate_said, why = (("1 read", f"the reading in the row above, approved by the person ({approved})")
+                          if approved else ("0 clean", "nothing on the watched paths"))
+        verdict = "Moved by `scripts/kittrack.py move`, per the standing adoption. Installed copy == tag. |"
+    rows.insert(last + 1, f"| {today} | {old} → {new} (moved) | {gate_said} | {why} | {verdict}")
     audit.write_text("\n".join(rows))
     notes = root / NOTES
     text = notes.read_text()
@@ -251,7 +265,8 @@ def commit(root: Path, new: str, trailers: list[str], approved: str | None = Non
                             capture_output=True, text=True).stdout.split()
     if sorted(staged) != sorted(paths):
         raise Stop(3, f"the index holds {staged}, not only {paths}: nothing committed")
-    how = f"read, approved by the person ({approved})" if approved else "gated clean"
+    how = (TRUSTED + ", no gate" if approved == TRUSTED
+           else f"read, approved by the person ({approved})" if approved else "gated clean")
     msg = f"Move the seats kit pin to {new}: {how}" + ("\n\n" + "\n".join(trailers) if trailers else "")
     if run(["git", "commit", "-q", "-m", msg], root).returncode:
         raise Stop(3, "git commit failed")
@@ -281,13 +296,21 @@ def move(root: Path, a) -> int:
     if key(new) <= key(old):
         print(f"the pin is {old}; {new} is not newer: nothing to move")
         return 0
-    rc = gate(root, a, old, new)
-    if rc == 1 and a.approved:
-        print(f"the gate said read; the person approved that reading ({a.approved}): moving")
-    elif rc:
-        print(f"the gate exited {rc}: nothing moved. Read, record and put it to the person "
-              f"(docs/seats/DOWNSTREAM_NOTES.md, step 1)")
-        return rc
+    if a.trusted:
+        if public(a.public_url):
+            raise Stop(3, f"the kit's repository {a.public_url} reads without credentials: it is public, and "
+                          f"--trusted has ended (docs/TRUST.md). Move through the gate")
+        a.approved = TRUSTED
+        rc = 0
+        print(f"trusted while private: moving to {new} with no gate")
+    else:
+        rc = gate(root, a, old, new)
+        if rc == 1 and a.approved:
+            print(f"the gate said read; the person approved that reading ({a.approved}): moving")
+        elif rc:
+            print(f"the gate exited {rc}: nothing moved. Read, record and put it to the person "
+                  f"(docs/seats/DOWNSTREAM_NOTES.md, step 1)")
+            return rc
     (root / MOVING).parent.mkdir(parents=True, exist_ok=True)
     (root / MOVING).write_text(f"{old} -> {new}\n")
     try:
@@ -300,7 +323,7 @@ def move(root: Path, a) -> int:
             except Stop:
                 back(root, a, old)
                 raise
-            rc = gate(root, a, new, new, "--copy", str(copy_of(a, new)))
+            rc = 0 if a.trusted else gate(root, a, new, new, "--copy", str(copy_of(a, new)))
             if rc:
                 back(root, a, old)
                 raise Stop(4 if rc == 4 else 3, f"the installed copy of {new} did not pass (exit {rc}): moved back to {old}")
@@ -310,8 +333,9 @@ def move(root: Path, a) -> int:
         (root / MOVING).unlink(missing_ok=True)
     if not a.no_restart:
         restart(root, a, new)
-    how = f"the read approved ({a.approved})" if a.approved else "gated clean"
-    print(f"moved: {old} -> {new}, {how}, installed copy == tag, committed. Left for the seat: "
+    how = ("trusted, no gate, installed copy not checked" if a.trusted
+           else (f"the read approved ({a.approved})" if a.approved else "gated clean") + ", installed copy == tag")
+    print(f"moved: {old} -> {new}, {how}, committed. Left for the seat: "
           f"git push origin main; watchdog.py react ID on the announcement, if there is one; "
           f"/reload-plugins for this session's hooks")
     return 0
@@ -326,6 +350,8 @@ def main() -> int:
     ap.add_argument("--trailer", action="append", default=[], help="move: a line to end the commit message")
     ap.add_argument("--no-restart", action="store_true", help="move: leave the seat's watchdog as it is")
     ap.add_argument("--approved", metavar="WHERE", help="move: the person approved the gate's reading, there")
+    ap.add_argument("--trusted", action="store_true",
+                    help="move: no gate and no copy check, while the kit's repository is private")
     ap.add_argument("--root", type=Path, default=ROOT, help=argparse.SUPPRESS)  # tests only
     ap.add_argument("--source", default=KIT_URL, help=argparse.SUPPRESS)
     ap.add_argument("--mirror", type=Path, help=argparse.SUPPRESS)
@@ -338,6 +364,8 @@ def main() -> int:
     a = ap.parse_args()
     if a.tag and a.cmd != "move":
         ap.error("a tag goes with move only")
+    if a.trusted and (a.cmd != "move" or a.approved):
+        ap.error("--trusted goes with move, without --approved")
     if a.approved and not a.tag:
         ap.error("--approved names the tag the person approved")
     try:

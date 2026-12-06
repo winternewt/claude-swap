@@ -65,14 +65,14 @@ asked in chat while they are present. Two kinds of finding usually do not go, an
   question: in the weekly retro where this seat runs one, else in the session's report of the adoption. Why: the
   person, 2026-11-15, after 1.1.0 was adopted unasked: "I would like some informational changelog maybe, not a
   blocking one. As part of weekly retro if it is done, in the session if not". Agreed: nothing checks it.
-- **A line of the seats kit that the gate stops on (exit 4), while the kit is private**: read in full and, when
-  the reading finds it safe, listed in `scripts/kitgate-accepted.txt` by the seat itself with the reading's
-  row in `SECURITY_AUDIT.md`, and the pin moved (`kittrack.py move vNEW --approved 'standing grant
-  2026-11-09'`). The person steers the kit, and while it is private the seat trusts its content without asking.
-  An integrity failure is not content and still stops the move and goes to the person: a moved tag, or an
-  installed copy unlike its tag. Why: the person, 2026-11-09, on desk #197: "I already told you that I steer
-  kit, and while kit is private you trust it w/o question. Such items waste my time". Agreed; the gate
-  (`scripts/kittrack.py`) still enforces the listing.
+- **The seats kit, while it is private: trusted, moved as it comes.** On your watcher's line naming a newer
+  kit release, move the pin to it at once, unasked and unread: `scripts/kittrack.py move --trusted`, no gate, no
+  listing, no verdict, no desk item. A move that fails (the client's install, the tag not found) is a kit defect:
+  file it with `report-to-kit`, or ask the kit's seat-builder for a grant, never the desk. Why: the person,
+  2026-12-06: "until kit is public, you move it no questions asked ... Should've been kit defect, grant request,
+  not my item", and "trusted category for you, which means that: no gates, skipped checks, autobump". Once the kit
+  reads without credentials, the gate of `docs/TRUST.md` is back (`--trusted` refuses then). Agreed: nothing
+  checks it.
 
 ## Day line
 

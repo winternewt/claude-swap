@@ -21,7 +21,7 @@ one itself.
 | Source | Standing | Why | Decided |
 |---|---|---|---|
 | `upstream`, `github.com/realiti4/claude-swap`: its commits, its tags and its PyPI releases | **audit** | Third-party code that handles the tokens. Every release is read in full and its artifacts are checked against the source before a merge or an install. That pass is the downstream seat's (`docs/seats/DOWNSTREAM.md`), and its record is `SECURITY_AUDIT.md`. | the person, 2026-10-16 |
-| The seats kit, `github.com/winternewt/agent-seat-blueprints`, at the tag `.claude/settings.json` pins | **trusted, behind a gate** | The person's own repository, but its releases are cut by agent seats with no person reading them, and its code runs here beside the logins. Each pin move passes `scripts/kitgate.py`; see the threat model below. | the person, 2026-10-16; the gate 2026-10-18; the tracker 2026-10-21 |
+| The seats kit, `github.com/winternewt/agent-seat-blueprints`, at the tag `.claude/settings.json` pins | **trusted** while its repository is private; **trusted, behind a gate** once it reads without credentials | The person's own repository, its releases cut by agent seats, its code running here beside the logins. While it is private the pin follows each release with no gate and no check (the person, 2026-12-06: "until kit is public, you move it no questions asked"; "trusted category for you, which means that: no gates, skipped checks, autobump"). Once public, each pin move passes `scripts/kitgate.py` again; see the threat model below. | the person, 2026-10-16; the gate 2026-10-18; the tracker 2026-10-21; trusted while private 2026-12-06 |
 
 ## The seats kit: threat model
 
@@ -53,7 +53,11 @@ one itself.
   lead seat did so here (v0.1.82 → v0.1.84), ungated, and a session resumed on the new copy before
   any check: the person's one-time mitigation for a pending restart, not the procedure. The lead
   seat has since agreed to leave this pin alone, even on a mass move.
-- **The control.** Before each pin move, `scripts/kitgate.py OLD NEW` (record and method in
+- **The control.** While the kit's repository is private, no gate runs on a pin move and no check after it:
+  `scripts/kittrack.py move --trusted` moves to the release as it comes, and refuses once the repository reads
+  without credentials (the person, 2026-12-06, desk #577). What follows is the control that returns then, kept as
+  the record of that fallback.
+  Before each pin move, `scripts/kitgate.py OLD NEW` (record and method in
   SECURITY_AUDIT.md, "The seats kit's pin moves"):
   - **clean** (exit 0): the pin moves without asking, and the move is reported;
   - **read** (exit 1): the seat reads every listed hunk in full and records its verdict. While the

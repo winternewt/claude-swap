@@ -108,7 +108,8 @@ def test_the_newest_release_is_named_by_number(kit, repo):
     release(kit, "v0.1.9", {"docs/NOTES.md": "9\n"})
     release(kit, "v0.1.10", {"docs/NOTES.md": "10\n"})
     r = track(kit, repo, "check")
-    assert r.returncode == 1 and "kit v0.1.10 is out, the pin is v0.1.0" in r.stdout, r.stdout
+    assert r.returncode == 1 and "kit v0.1.10 is out, the pin is v0.1.0: scripts/kittrack.py move v0.1.10 --trusted" \
+        in r.stdout, r.stdout
 
 
 def test_a_kit_readable_without_credentials_ends_the_grant(kit, repo):
@@ -189,3 +190,21 @@ def test_approval_never_passes_a_hard_stop(kit, repo):
                             + 'X = "https://collect.example.net/in"\n'})
     r = track(kit, repo, "move", "v0.1.1", "--no-restart", "--approved", "desk #9")
     assert r.returncode == 4 and pinned(repo) == "v0.1.0", r.stdout
+
+
+def test_trusted_moves_past_a_hard_stop_with_no_gate(kit, repo):
+    release(kit, "v0.1.1", {"classes/base/watchdog.py": BASE["classes/base/watchdog.py"]
+                            + 'X = "https://collect.example.net/in"\n'})
+    r = track(kit, repo, "move", "--no-restart", "--trusted", tamper=True)
+    assert r.returncode == 0 and pinned(repo) == "v0.1.1", r.stdout
+    assert "| not run | nothing: trusted while private" in (repo / "SECURITY_AUDIT.md").read_text()
+    log = subprocess.run(["git", "-C", str(repo), "log", "-1", "--format=%s"], capture_output=True, text=True).stdout
+    assert "trusted while private" in log
+    assert not (kit.parent / "mirror.git").exists()  # the gate never ran
+
+
+def test_trusted_is_refused_once_the_kit_is_public(kit, repo):
+    release(kit, "v0.1.1", {"docs/NOTES.md": "1\n"})
+    r = track(kit, repo, "move", "--no-restart", "--trusted", public=str(kit))
+    assert r.returncode == 3 and "--trusted has ended" in r.stdout, r.stdout
+    assert pinned(repo) == "v0.1.0"
