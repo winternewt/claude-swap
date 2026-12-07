@@ -8,8 +8,9 @@ repo tracks the kit itself.
     kittrack.py check          say what needs the seat, once: a newer release, or a pin moved outside
     kittrack.py watch          the same every --every seconds, each line once (the seat's watcher,
                                [seat.downstream.watch.kit] in .blueprints.toml)
-    kittrack.py watch --move   the same, and each trusted move it names it makes itself, once per release,
-                               saying in one line what it did (the autobump); push is left to the seat
+    kittrack.py watch --move   the same, and each trusted move it names it makes itself, a failed one again
+                               at each poll, saying in one line what it did (the autobump); push is left to
+                               the seat
     kittrack.py move [TAG]     the gated move to TAG (default: the newest release), end to end
     kittrack.py move TAG --approved WHERE
                                the same past a gate that said read, once the person approved that
@@ -172,10 +173,12 @@ def status(root: Path, source: str, claude_dir: Path, public_url: str = KIT_URL)
     return lines
 
 
-def autobump(lines: list[str], tried: dict[str, str], hidden: list[str]) -> list[str]:
-    """The watcher's own move: for a line naming a trusted move, run it once per release, in a child whose
-    output is folded into one line (the watch plugin delivers every line it prints). The seat's watchdog
-    is left alone (--no-restart): stopping it here would stop this watcher mid-move."""
+def autobump(lines: list[str], tried: dict[str, tuple[bool, str]], hidden: list[str]) -> list[str]:
+    """The watcher's own move: for a line naming a trusted move, run it, in a child whose output is folded
+    into one line (the watch plugin delivers every line it prints). A failed move is tried again at each
+    later poll, its first failure standing for it meanwhile, so it is said once and a success after it is
+    said too (v0.1.344: the client refused the move until the machine's own pin had moved, kit #978).
+    The seat's watchdog is left alone (--no-restart): stopping it here would stop this watcher mid-move."""
     out = []
     for line in lines:
         m = re.search(r"kittrack\.py move (v\d+\.\d+\.\d+) --trusted$", line)
@@ -183,19 +186,19 @@ def autobump(lines: list[str], tried: dict[str, str], hidden: list[str]) -> list
             out.append(line)
             continue
         tag = m.group(1)
-        if tag in tried:  # its result stands for it at every later poll, so nothing is said twice
-            out.append(tried[tag])
+        if tag in tried and tried[tag][0]:  # moved: its line stands for it at every later poll
+            out.append(tried[tag][1])
             continue
         p = subprocess.run([sys.executable, str(Path(__file__).resolve()), "move", tag, "--trusted",
                             "--no-restart", *hidden], capture_output=True, text=True)
         last = (p.stdout.strip().splitlines() or ["(no output)"])[-1]
         if p.returncode == 0:
-            tried[tag] = (f"kit {tag}: the watcher moved the pin, trusted, committed: git push origin main, "
-                          f"then react to the release's announcement")
-        else:
-            tried[tag] = (f"kit {tag}: the watcher's trusted move failed (exit {p.returncode}), not retried for "
-                          f"this release: {last}")
-        out.append(tried[tag])
+            tried[tag] = (True, f"kit {tag}: the watcher moved the pin, trusted, committed: git push origin main, "
+                                f"then react to the release's announcement")
+        elif tag not in tried:
+            tried[tag] = (False, f"kit {tag}: the watcher's trusted move failed (exit {p.returncode}), tried again "
+                                 f"at each poll, said once: {last}")
+        out.append(tried[tag][1])
     return out
 
 
@@ -203,7 +206,7 @@ def watch(root: Path, source: str, claude_dir: Path, every: float, public_url: s
           hidden: list[str] | None = None) -> int:
     """With hidden (the --move flag), each trusted move the watcher names, it makes itself (autobump)."""
     said: set[str] = set()
-    tried: dict[str, str] = {}
+    tried: dict[str, tuple[bool, str]] = {}
     fails = 0
     while True:
         try:

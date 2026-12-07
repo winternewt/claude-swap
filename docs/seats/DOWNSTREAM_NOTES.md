@@ -1,6 +1,6 @@
 # Downstream seat — notes
 
-State as of 2026-12-07 (kit pin v0.1.342, trusted while private, autobumped; upstream v1.5.0 adopted 2026-12-06).
+State as of 2026-12-07 (kit pin v0.1.343, trusted while private, autobumped; upstream v1.5.0 adopted 2026-12-06).
 
 ## Marker
 
@@ -94,10 +94,10 @@ State as of 2026-12-07 (kit pin v0.1.342, trusted while private, autobumped; ups
 - **Kit [#978](https://github.com/winternewt/agent-seat-blueprints/issues/978), open** (2026-12-06): since desk #600 the
   kit is also installed at user scope (the machine pin), and the client refuses a project-scope add whose ref differs
   from it. A move works once the machine pin has moved to the same release first, as v0.1.342 did (the watcher moved
-  it itself, 2026-12-07); v0.1.341 was skipped. A failed watcher move is said once; retry when the machine pin moves.
+  it itself, 2026-12-07); v0.1.341 was skipped. v0.1.344 failed so (2026-12-07): the watcher now retries a failed move at each poll, said once.
 - **Autobump built** (2026-12-06): the watcher runs `kittrack.py watch --move` and makes each trusted move itself,
-  once per release, with `--no-restart`; its line says moved (then `git push origin main` and react) or failed (once,
-  not retried for that release: a kit defect, `report-to-kit`).
+  with `--no-restart`; its line says moved (then `git push origin main` and react) or failed (said once, retried at
+  each poll until it moves; a failure that persists is a kit defect, `report-to-kit`).
 - **No leak word list** (2026-11-25): fork-keeper checks every commit before a push to this public fork with the kit's
   `bin/leak-check.sh`; this clone has no `.leak_words`, so only the absolute-path check runs (today's pushes: clean). Put to the desk 2026-11-26 as #439 (blocks nothing; default: the path check alone).
   Asked the person in chat which words it should hold; default: the absolute-path check alone, said at each push.

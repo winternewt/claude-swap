@@ -3,6 +3,7 @@
 import json
 import subprocess
 import sys
+import threading
 from pathlib import Path
 
 import pytest
@@ -241,13 +242,26 @@ def test_the_watcher_moves_a_trusted_release_itself_once(kit, repo):
     assert "trusted while private" in log
 
 
-def test_the_watcher_says_a_failed_move_once_and_does_not_retry(kit, repo):
+def test_the_watcher_says_a_failed_move_once_and_retries_it(kit, repo):
     release(kit, "v0.1.1", {"docs/NOTES.md": "1\n"})
     (repo / "SECURITY_AUDIT.md").write_text(AUDIT + "| a peer's row |\n")  # the move refuses a changed file
     out = watch_once(kit, repo, "--move")
     assert pinned(repo) == "v0.1.0", out
     assert out.count("kit v0.1.1: the watcher's trusted move failed (exit 3)") == 1, out
     assert "is out" not in out  # the failure stands for the release at every later poll
+
+
+def test_the_watcher_moves_a_release_once_what_stopped_it_cleared(kit, repo):
+    release(kit, "v0.1.1", {"docs/NOTES.md": "1\n"})
+    audit = repo / "SECURITY_AUDIT.md"
+    audit.write_text(AUDIT + "| a peer's row |\n")
+    clear = threading.Timer(2.0, lambda: audit.write_text(AUDIT))
+    clear.start()
+    out = watch_once(kit, repo, "--move", seconds=8.0)
+    clear.join()
+    assert pinned(repo) == "v0.1.1", out
+    assert out.count("trusted move failed") == 1, out
+    assert out.count("kit v0.1.1: the watcher moved the pin, trusted, committed") == 1, out
 
 
 def test_the_watcher_without_move_only_names_the_release(kit, repo):
