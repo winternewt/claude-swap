@@ -1,6 +1,6 @@
 # Downstream seat — notes
 
-State as of 2026-12-06 (kit pin v0.1.340, trusted while private; upstream v1.5.0 adopted 2026-12-06).
+State as of 2026-12-07 (kit pin v0.1.342, trusted while private, autobumped; upstream v1.5.0 adopted 2026-12-06).
 
 ## Marker
 
@@ -91,10 +91,10 @@ State as of 2026-12-06 (kit pin v0.1.340, trusted while private; upstream v1.5.0
   The kit is trusted while private (2446567, handed by agents-kit/builder): on the watcher's line, `kittrack.py move
   --trusted`, then push and react; no reading, no desk. The `tested` marker fix landed anyway (aebe9ef) for the gate's
   return once the kit is public.
-- **Kit v0.1.341 blocked: kit [#978](https://github.com/winternewt/agent-seat-blueprints/issues/978)** (2026-12-06):
-  the client refuses `marketplace add --scope project` because the user-scope settings now pin the same marketplace at
-  v0.1.339. Nothing moved (pin and record at v0.1.340). Retry `move --trusted` once the kit answers; never edit the
-  user-scope settings from this seat.
+- **Kit [#978](https://github.com/winternewt/agent-seat-blueprints/issues/978), open** (2026-12-06): since desk #600 the
+  kit is also installed at user scope (the machine pin), and the client refuses a project-scope add whose ref differs
+  from it. A move works once the machine pin has moved to the same release first, as v0.1.342 did (the watcher moved
+  it itself, 2026-12-07); v0.1.341 was skipped. A failed watcher move is said once; retry when the machine pin moves.
 - **Autobump built** (2026-12-06): the watcher runs `kittrack.py watch --move` and makes each trusted move itself,
   once per release, with `--no-restart`; its line says moved (then `git push origin main` and react) or failed (once,
   not retried for that release: a kit defect, `report-to-kit`).
