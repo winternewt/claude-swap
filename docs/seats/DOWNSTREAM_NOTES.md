@@ -13,7 +13,7 @@ State as of 2026-12-07 (kit pin v0.1.343, trusted while private, autobumped; ups
 
 ## Seats kit
 
-- The seat runs on kit v0.1.343; its watchdog was restarted on that copy by `stop` + `punch-in`.
+- The seat runs on kit v0.1.346; its watchdog was restarted on that copy by `stop` + `punch-in`.
 - **Since 2026-12-06, while the kit is private: `scripts/kittrack.py move --trusted`**, no gate, no reading, no desk
   (docs/TRUST.md; docs/seats/DOWNSTREAM.md). Then `git push origin main` and `watchdog.py react ID` on the
   announcement. The gated procedure below returns once the watcher says the kit reads without credentials.
