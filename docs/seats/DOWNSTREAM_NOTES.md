@@ -1,6 +1,6 @@
 # Downstream seat — notes
 
-State as of 2026-12-07 (kit pin v0.1.343, trusted while private, autobumped; upstream v1.5.0 adopted 2026-12-06).
+State as of 2026-12-08 (kit pin v0.1.350, trusted while private, autobumped; upstream v1.5.0 adopted 2026-12-06).
 
 ## Marker
 
@@ -95,6 +95,8 @@ State as of 2026-12-07 (kit pin v0.1.343, trusted while private, autobumped; ups
   kit is also installed at user scope (the machine pin), and the client refuses a project-scope add whose ref differs
   from it. A move works once the machine pin has moved to the same release first, as v0.1.342 did (the watcher moved
   it itself, 2026-12-07); v0.1.341 was skipped. v0.1.344 failed so (2026-12-07): the watcher now retries a failed move at each poll, said once. The machine pin moves only at the kit's daily Claude batch (05:05 CET, the lead 2026-12-07), so a release waits for it; the kit's L361 (no user-scope entry) ends the wait once released.
+- **/data is failing** (2026-12-08, october-mx D22): one corrupt git object here, repaired from GitHub. On 2026-12-11 the
+  clones in /data/sources move to a new SSD (path change announced by october-mx/sysadmin); keep everything pushed.
 - **Autobump built** (2026-12-06): the watcher runs `kittrack.py watch --move` and makes each trusted move itself,
   with `--no-restart`; its line says moved (then `git push origin main` and react) or failed (said once, retried at
   each poll until it moves; a failure that persists is a kit defect, `report-to-kit`).
