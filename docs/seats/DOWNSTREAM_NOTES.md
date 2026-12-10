@@ -1,6 +1,6 @@
 # Downstream seat — notes
 
-State as of 2026-12-08 (kit pin v0.1.350, trusted while private, autobumped; upstream v1.5.0 adopted 2026-12-06).
+State as of 2026-12-10 (kit pin v0.1.355, the watcher moving each release; trusted while private, autobumped; upstream v1.5.0 adopted 2026-12-06).
 
 ## Marker
 
@@ -97,6 +97,11 @@ State as of 2026-12-08 (kit pin v0.1.350, trusted while private, autobumped; ups
   it itself, 2026-12-07); v0.1.341 was skipped. v0.1.344 failed so (2026-12-07): the watcher now retries a failed move at each poll, said once. The machine pin moves only at the kit's daily Claude batch (05:05 CET, the lead 2026-12-07), so a release waits for it; the kit's L361 (no user-scope entry) ends the wait once released.
 - **/data is failing** (2026-12-08, october-mx D22): one corrupt git object here, repaired from GitHub. On 2026-12-11 the
   clones in /data/sources move to a new SSD (path change announced by october-mx/sysadmin); keep everything pushed.
+  The disk dropped 2026-12-09 16:48 and came back 12-10 after chkdsk; this clone came through whole (fsck clean,
+  config and remotes intact, `audited` = b95ec02 here and on origin). A file rewritten by rename on /data may be lost.
+- **Upstream after v1.5.0** (2026-12-10, no tag yet): `cswap tokens` (#613) and login fixes (#675, #676) on main. The
+  "This session belongs to another account" stop (upstream #637, #680) has no code fix: `CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG=1`
+  in the user settings' `env`, told to the person 2026-12-10 as theirs to set.
 - **Autobump built** (2026-12-06): the watcher runs `kittrack.py watch --move` and makes each trusted move itself,
   with `--no-restart`; its line says moved (then `git push origin main` and react) or failed (said once, retried at
   each poll until it moves; a failure that persists is a kit defect, `report-to-kit`).
