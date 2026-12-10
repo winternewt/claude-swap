@@ -133,6 +133,7 @@ State as of 2026-12-10 (kit pin v0.1.355, the watcher moving each release; trust
   a new hard line is read and accepted by the seat while the kit is private (step 2 above).
 
 ## Reflect
+- reflect after 2026-12-17: classes/base/BASE.md as of v0.1.360 (a hand edit of a decisions ledger warned at S1, refused at S2; D279). Read as its adversary 2026-12-10: no concern; this repo keeps no ledger yet.
 - reflect after 2026-12-11: classes/base/BASE.md as of v0.1.330 (`done:` opens with its object, an issue link, commit, message id or release; `wait:` marks a post whose answer wakes the sender; #878). Read as its adversary 2026-12-04: no concern; this seat's answers to peers now open `done: <object>`.
 - reflect after 2026-12-10: classes/base/BASE.md as of v0.1.327/v0.1.328 (the same rules in fewer words; B33: an issue, pull request or desk question named for a person is one link, a commit asked to be looked at is its forge link). Read whole as its adversary 2026-12-03: no concern; this seat's reports and day lines now link `desk #439` and kit issues.
 - Reflected 2026-12-02: BASE.md as of v0.1.277, helped. v0.1.319's exit 4 went read → accepted → moved → pushed → reacted in one unattended turn, no leave asked.
