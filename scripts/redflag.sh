@@ -67,6 +67,10 @@ RISKY_RE+='|__import__|importlib|ctypes|cffi|pickle|marshal|base64|b64decode|fro
 RISKY_RE+='|\benviron\b|getenv|https?://|shell[[:space:]]*=[[:space:]]*true'
 RISKY_RE+='|launchctl|launchagents|runatload|keepalive|systemctl|crontab|schtasks|autostart'
 RISKY_RE+='|\.bashrc|\.zshrc|\.profile|sitecustomize|\.pth\b'
+# Claude Code's own settings file: its env block switches Claude Code checks off,
+# and its hooks/statusLine/apiKeyHelper keys run commands at every session (1.6.0's
+# claude.disableAccountDialog writer reached the delta only through an environ line).
+RISKY_RE+='|claude_settings|\.claude/settings|"hooks"|statusline|apikeyhelper|otelheadershelper|awsauthrefresh'
 
 # Exec/obfuscation constructs listed for review over the whole shipped tree.
 CONSTRUCT_RE='\beval\(|\bexec\(|(^|[^.[:alnum:]_])compile\(|os\.system|popen|os\.exec|os\.spawn|__import__|importlib'
@@ -75,6 +79,7 @@ CONSTRUCT_RE+='|ctypes|pickle|marshal|base64|fromhex|codecs\.decode|zlib|lzma|sh
 # Persistence: anything that would make code run without the user starting it.
 PERSIST_RE='launchctl|LaunchAgents|LaunchDaemons|RunAtLoad|KeepAlive|systemctl|systemd|crontab'
 PERSIST_RE+='|schtasks|autostart|\.bashrc|\.zshrc|\.profile|sitecustomize|\.pth\b|login item'
+PERSIST_RE+='|get_claude_settings_path|\.claude/settings|"hooks"|statusLine|apiKeyHelper|otelHeadersHelper|awsAuthRefresh'
 
 VERSION=""
 BASELINE=""

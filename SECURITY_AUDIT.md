@@ -1240,6 +1240,23 @@ as a literal URL. The network-module list is the backstop there: a module
 joining it needs a read. Also not covered: the dependencies' own source, and
 code paths that only a full read would reveal.
 
+### Blind spot fixed on 2026-12-12
+
+1.6.0's `cswap config set claude.disableAccountDialog` is the first code
+that writes Claude Code's own `settings.json`. The gate showed it only by
+accident: one `os.environ` line of the reader reached the delta scan, and
+the persistence scan listed nothing. That file's `env` block switches
+Claude Code checks off, and its `hooks`, `statusLine`, `apiKeyHelper`,
+`otelHeadersHelper` and `awsAuthRefresh` keys run commands at every Claude
+Code session, which is persistence. The delta scan now flags added lines
+naming `claude_settings`, `.claude/settings`, `"hooks"` or those keys, and
+the persistence scan lists `get_claude_settings_path` and the same keys over
+the whole package. `tests/test_redflag_patterns.py` holds the patterns
+against such lines; all 11 cases fail on the gate as it was
+(`REDFLAG_SCRIPT=<old copy> uv run pytest tests/test_redflag_patterns.py`).
+On 1.6.0 the fixed gate lists the four `get_claude_settings_path` call
+sites as persistence constructs and 71 delta lines instead of 47.
+
 # The seats kit's pin moves
 
 The seats kit (`github.com/winternewt/agent-seat-blueprints`) runs in every session here: its
