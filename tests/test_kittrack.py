@@ -146,6 +146,9 @@ def test_a_clean_release_moves_records_and_commits(kit, repo):
     log = subprocess.run(["git", "-C", str(repo), "show", "--stat", "--format=%B", "HEAD"],
                          capture_output=True, text=True).stdout
     assert "Move the seats kit pin to v0.1.1: gated clean" in log and "Co-Authored-By: t" in log
+    body = subprocess.run(["git", "-C", str(repo), "log", "-1", "--format=%B"],
+                          capture_output=True, text=True).stdout
+    assert body.rstrip().endswith("Co-Authored-By: t <t@example.invalid>\nSeat: claude-swap/downstream")
     assert subprocess.run(["git", "-C", str(repo), "status", "--porcelain"],
                           capture_output=True, text=True).stdout == ""
 

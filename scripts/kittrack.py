@@ -64,6 +64,7 @@ GATE = Path(__file__).resolve().parent / "kitgate.py"
 SETTINGS = ".claude/settings.json"
 AUDIT = "SECURITY_AUDIT.md"
 NOTES = "docs/seats/DOWNSTREAM_NOTES.md"
+REPO_ID = "claude-swap"  # .blueprints.toml's [repo] id
 NOTES_LINE = re.compile(r"The seat runs on kit v\d+\.\d+\.\d+;")
 TAG = re.compile(r"v(\d+)\.(\d+)\.(\d+)")
 MOVING = ".kitgate/moving"  # while a move runs, the pin differs from HEAD by design: no drift line
@@ -294,7 +295,8 @@ def write_records(root: Path, old: str, new: str, approved: str | None = None) -
     notes.write_text(NOTES_LINE.sub(f"The seat runs on kit {new};", text, count=1))
 
 
-def commit(root: Path, new: str, trailers: list[str], approved: str | None = None) -> None:
+def commit(root: Path, new: str, trailers: list[str], approved: str | None = None,
+           seat: str = "downstream") -> None:
     paths = [SETTINGS, AUDIT, NOTES]
     if run(["git", "add", "--", *paths], root).returncode:
         raise Stop(3, "git add failed")
@@ -304,7 +306,9 @@ def commit(root: Path, new: str, trailers: list[str], approved: str | None = Non
         raise Stop(3, f"the index holds {staged}, not only {paths}: nothing committed")
     how = (TRUSTED + ", no gate" if approved == TRUSTED
            else f"read, approved by the person ({approved})" if approved else "gated clean")
-    msg = f"Move the seats kit pin to {new}: {how}" + ("\n\n" + "\n".join(trailers) if trailers else "")
+    seat_line = f"Seat: {REPO_ID}/{seat}"  # every seat commit ends with it (the kit's base, #1101)
+    lines = [t for t in trailers if t != seat_line] + [seat_line]
+    msg = f"Move the seats kit pin to {new}: {how}\n\n" + "\n".join(lines)
     if run(["git", "commit", "-q", "-m", msg], root).returncode:
         raise Stop(3, "git commit failed")
 
@@ -365,7 +369,7 @@ def move(root: Path, a) -> int:
                 back(root, a, old)
                 raise Stop(4 if rc == 4 else 3, f"the installed copy of {new} did not pass (exit {rc}): moved back to {old}")
         write_records(root, old, new, a.approved)
-        commit(root, new, a.trailer, a.approved)
+        commit(root, new, a.trailer, a.approved, a.seat)
     finally:
         (root / MOVING).unlink(missing_ok=True)
     if not a.no_restart:
