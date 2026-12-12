@@ -143,6 +143,7 @@ State as of 2026-12-12 (kit pin v0.1.366, the watcher moving each release; trust
   a new hard line is read and accepted by the seat while the kit is private (step 2 above).
 
 ## Reflect
+- reflect after 2026-12-19: classes/base/BASE.md as of v0.1.367 (a release goes out public, never a draft; a failed step said at once to the asker; a declined team member told what the rule needs, #1143, #1145). Read as its adversary 2026-12-12: no concern; this seat cuts no releases and declines no team member.
 - reflect after 2026-12-18: classes/base/BASE.md as of v0.1.363 (work handed on carries a reply-by; any session may unstick another by the safe choice; the embassy section moved to ANOTHER_ORGANISATION.md). Read as its adversary 2026-12-11: no concern; this seat hands on no work and talks to no other organisation.
 - reflect after 2026-12-18: classes/base/BASE.md as of v0.1.361 (an item the person calls urgent ships by an urgent release, D282). Read as its adversary 2026-12-11: no concern; this seat cuts no releases.
 - reflect after 2026-12-17: classes/base/BASE.md as of v0.1.360 (a hand edit of a decisions ledger warned at S1, refused at S2; D279). Read as its adversary 2026-12-10: no concern; this repo keeps no ledger yet.
