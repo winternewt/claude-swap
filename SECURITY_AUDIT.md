@@ -4,17 +4,18 @@
 backdoor? It handles Claude Code OAuth tokens, so the bar is: tokens must never
 leave the machine except to Anthropic's own endpoints.
 
-**Audit date:** 2026-10-08, extended 2026-10-10, 2026-10-16, 2026-11-04, 2026-11-07, 2026-11-09, 2026-11-14, 2026-11-26, 2026-11-30, 2026-12-02 and 2026-12-06
+**Audit date:** 2026-10-08, extended 2026-10-10, 2026-10-16, 2026-11-04, 2026-11-07, 2026-11-09, 2026-11-14, 2026-11-26, 2026-11-30, 2026-12-02, 2026-12-06 and 2026-12-12
 **Versions audited:** `0.26.0`; `0.27.0`, `0.27.1` and `0.27.2`; `0.28.0` and
 `0.29.0`; `0.30.0` and `1.0.0` (see
 [below](#also-audited-0300-and-100-and-the-fork-merge-41cc1fb)); `1.1.0` (see
 [below](#also-audited-110-and-the-fork-merge-313ec51)); `1.2.0` (see
 [below](#also-audited-120-and-the-fork-merge-6aa982f)); `1.3.0` (see
 [below](#also-audited-130-and-the-fork-merge-e4a092c)); `1.4.0` (see
-[below](#also-audited-140-and-the-fork-merge-581b7e6)); `1.5.0` (the last adopted, see
-[below](#also-audited-150-and-the-fork-merge-f61787d));
+[below](#also-audited-140-and-the-fork-merge-581b7e6)); `1.5.0` (see
+[below](#also-audited-150-and-the-fork-merge-f61787d)); `1.6.0` (the last adopted, see
+[below](#also-audited-160-and-the-fork-merge-9021c25));
 the fork's `0.27.0b1` at commits `33bb12f` and `5a2211f`, its `0.28.0b1` at
-`70dde18`, its `0.29.0` at `babc945`, and its `1.0.0` at `41cc1fb`, its `1.1.0` at `313ec51`, its `1.2.0` at `6aa982f`, its `1.3.0` at `e4a092c`, its `1.4.0` at `581b7e6`, and its `1.5.0` at `f61787d` (git installs, which
+`70dde18`, its `0.29.0` at `babc945`, and its `1.0.0` at `41cc1fb`, its `1.1.0` at `313ec51`, its `1.2.0` at `6aa982f`, its `1.3.0` at `e4a092c`, its `1.4.0` at `581b7e6`, its `1.5.0` at `f61787d`, and its `1.6.0` at `9021c25` (git installs, which
 `cswap upgrade` installs through the `audited` tag)
 **Previous audits:** 2026-08-14 (`0.25.0`), 2026-06-25 (`0.14.0` / `0.15.0b1`)
 **Auditor:** independent review on the `winternewt` fork
@@ -1133,20 +1134,124 @@ any real Desktop start. A wheel built from `git archive f61787d` with
 `.pth`, the two console scripts, and `Requires-Dist` `textual`,
 `truststore` and `rumps` (the `menubar` extra) only.
 
+### Also audited: `1.6.0`, and the fork merge `9021c25`
+
+Read on 2026-12-12 by the `downstream` seat while the person was away, and
+**adopted on the read**: no host is contacted that was not before, and no
+new process runs on Linux, nor any persistence or dependency; the published
+artifacts equal the tag. `v1.5.0 → v1.6.0` is 18 upstream commits, 11 files
+under `src/`, one new (`tokens.py`); `pyproject.toml` adds a classifier and
+caps the dev-only `pytest` below 9.2.
+
+The gate stopped on two red flags, both read:
+
+- **`claude.ai` in `desktop.py`**: the same error-message literal 1.5.0
+  added; `desktop.py` is unchanged. Whether such a text-only address is a
+  new host is desk #606, open, its default "adopt"; 1.6.0 adds no other.
+- **47 added lines on the environment, `ctypes` and "requests"** (71 with
+  the gate fixed below). Most are the word "requests" in `tokens.py`'s
+  prose. The rest were read in full, below.
+
+Read in full, the Linux-affecting changes:
+
+- **`settings.py` and `cli.py`, `claude.disableAccountDialog`: the first
+  write to Claude Code's own `settings.json`.** `cswap config set
+  claude.disableAccountDialog true` stores the choice in cswap's settings,
+  then `apply_disable_account_dialog` adds
+  `"env": {"CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG": "1"}` to
+  `<config home>/settings.json`; `false` or `unset` removes that one entry
+  (and an `env` block left empty). It re-serializes the whole file
+  (`json.dumps(indent=2, ensure_ascii=False)`, every other key kept, the
+  file's mode kept) through the existing atomic writer; a failed write
+  restores cswap's own choice. It is called from that `config` command
+  only (one call site), never at a switch, at startup or by `cswap auto`,
+  which only reads the file to print a hint on stderr. Not persistence: it
+  runs nothing and installs nothing, but it turns off a Claude Code check,
+  so it is the person's choice and was not run here. On this machine the
+  seats kit also writes that file; running the command reformats it.
+- **`tokens.py`, new (read whole, 1099 lines): `cswap tokens`.** Reads
+  Claude Code's transcripts under `<config home>/projects/**/*.jsonl` and
+  cswap's own `claude-swap.log` (and its three rotations), locally. It
+  keeps token counts, model ids, timestamps, session and message ids, each
+  session's account and organisation ids, and the project folder's name,
+  never prompt or reply text, never a path (files keyed by a SHA-256 of
+  the path). The cache is `<backup dir>/cache/tokens_ledger.json`, written
+  atomically under umask 077 in a 0700 directory. No network, no process.
+  Reached only from `cswap tokens`.
+- **`switcher.py`, `cswap login` (credential writer, `_store_sign_in` read
+  whole at the tag).** A new sign-in for an account that has a slot but is
+  not the live login now replaces that slot's stored login (before, a
+  healthy one was kept). The live account still keeps its login unless it
+  is marked dead or named. Same existing writers, local only.
+- **`switcher.py`, `add-token`** refuses a claude.ai session key
+  (`sk-ant-sid…`, `credentials.looks_like_session_key`) instead of storing
+  it as an API key.
+- **`signin.py`, `require_code_input`.** `cswap login` without `--browser`
+  refuses at once when standard input is not a terminal, pipe or socket
+  (`os.isatty`, `os.fstat`; `ctypes` `GetConsoleMode` on Windows only). It
+  flushes stdout before starting `claude`; the command run is unchanged.
+- **`oauth.py`, `account_availability`**: pure computation over a stored
+  usage reading, for `cswap list --usable-first` (`switcher.py`,
+  `json_output.py` add the order and a `usableAt` field). No request.
+- **`paths.py`, `get_claude_settings_path`**: `<config home>/settings.json`.
+
+Swept by the gate only: `menubar.py` (macOS only; a per-model weekly figure
+in the title), `list_view.py` (a "usable in" label). Outside the package:
+the publish workflow now builds in a job without the upload token and pins
+every action to a commit; CI adds Python 3.13–3.15; `SECURITY.md` points
+vulnerability reports at GitHub's private reporting. `uv.lock` changes
+versions only (twelve packages bumped, `uc-micro-py` dropped), every
+source on PyPI.
+
+**Published `1.6.0` == its tag.** `redflag.sh 1.6.0 --baseline 1.5.0 --repo .
+--git-ref v1.6.0`: the PyPI SHA256s verify, all 51 package files match the
+tag, the wheel and sdist ship identical code. Runtime dependencies are
+unchanged (3 `Requires-Dist` lines).
+
+| Release | Artifact | SHA256 |
+|---|---|---|
+| `1.6.0` | wheel | `60bac9d78254be4d70348bc0a209617f1ba764c5f903487a78cb591110e88b50` |
+| `1.6.0` | sdist | `9c14ecb57c7161b610f2dd13e944f9611fc4439293b13080bd64e57cb508bb87` |
+
+**Fork merge `9021c25`** (`git merge --no-ff v1.6.0`). It conflicted in
+four files, each resolved by keeping both sides:
+- `src/claude_swap/cli.py`: the fork's Codex import beside `ConfigError`;
+  upstream's account-dialog hint, then the fork's usage-server wrap of the
+  loop; the fork's `--provider all` listing with `usable_first` passed.
+- `docs/json-output.md`: upstream's `cswap tokens --json` section, then the
+  fork's Codex section.
+- `README.md`: upstream's account-dialog line, its `docs/` link relative.
+- `tests/test_config_cli.py`: 19 keys (the fork's two, upstream's new one).
+
+The fork's own `src/` patch on top of upstream is line for line the one
+`f61787d` carried, plus `usable_first=args.usable_first` in its
+`--provider` branch. `pyproject.toml` and `uv.lock` equal the tag's.
+`nice -n 18 uv run pytest -q -n 4` on Python 3.14 (upstream now develops on
+3.15; its CI runs both): 6648 passed, 23 skipped; Claude Code's live
+`settings.json` hashed the same before and after. The upstream test delta
+was swept: its one new subprocess runs a child pytest on a scratch project
+with `HOME` in a temporary folder and `CLAUDE_*`/`XDG_*` removed; the
+settings tests write under `temp_home`. A wheel built from
+`git archive 9021c25` with `uv build` holds exactly `src/claude_swap/` (61
+files, byte-identical), no `.pth`, the two console scripts, and
+`Requires-Dist` `textual`, `truststore` and `rumps` (the `menubar` extra)
+only. The `.venv` the suite ran in matched every installed file's RECORD
+hash (1152 files), after the 2026-12-09 disk fault on `/data`.
+
 ### To run exactly the audited version
 
 ```bash
-uv tool install 'claude-swap==1.5.0'       # current stable — verified clean
+uv tool install 'claude-swap==1.6.0'       # current stable — verified clean
 # or the audited fork commit (pin the full sha; a branch name moves):
-uv tool install --force --reinstall 'claude-swap @ git+https://github.com/winternewt/claude-swap.git@f61787dc355e90d85fa29351dab2f5d4ea84be4e'
+uv tool install --force --reinstall 'claude-swap @ git+https://github.com/winternewt/claude-swap.git@9021c25a93f974b70d151847046dbd72739f6b47'
 # or follow the fork's audited tag (what `cswap upgrade` runs):
 uv tool install --force --reinstall 'claude-swap @ git+https://github.com/winternewt/claude-swap.git@audited'
 ```
 
-Any commit after `f61787d` that touches `src/` or `pyproject.toml` is
+Any commit after `9021c25` that touches `src/` or `pyproject.toml` is
 **unaudited**. The `audited` tag points at the commit that records this
-sentence. Its code is `f61787d`'s: the commits after it touch only this file
-and `docs/`.
+sentence. Its code is `9021c25`'s: the commits after it touch only this file,
+`scripts/`, `tests/` and `docs/`.
 
 **Marker history** (the old commit is recorded here before each move, as the
 seat's grant requires):
@@ -1164,7 +1269,8 @@ seat's grant requires):
 | 2026-11-26 | `f2d5228` | `ee6db49` | `6aa982f` |
 | 2026-11-30 | `ee6db49` | `f77f559` | `e4a092c` |
 | 2026-12-02 | `f77f559` | `d6994a5` | `581b7e6` |
-| 2026-12-06 | `d6994a5` | the commit adding this row | `f61787d` |
+| 2026-12-06 | `d6994a5` | `b95ec02` | `f61787d` |
+| 2026-12-12 | `b95ec02` | the commit adding this row | `9021c25` |
 
 ---
 
