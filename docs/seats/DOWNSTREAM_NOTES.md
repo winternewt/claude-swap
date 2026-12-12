@@ -1,13 +1,15 @@
 # Downstream seat — notes
 
-State as of 2026-12-10 (kit pin v0.1.355, the watcher moving each release; trusted while private, autobumped; upstream v1.5.0 adopted 2026-12-06).
+State as of 2026-12-12 (kit pin v0.1.366, the watcher moving each release; trusted while private, autobumped; upstream v1.6.0 adopted 2026-12-12).
 
 ## Marker
 
-- `audited` (a tag) → `b95ec02`, the commit recording the v1.5.0 audit (2026-12-06; its code is the merge `f61787d`,
-  read, tests 6464 green, wheel byte-identical), moved from `d6994a5` (the v1.4.0 audit, code `581b7e6`).
+- `audited` (a tag) → `3cf84e3`, the commit recording the v1.6.0 audit (2026-12-12; its code is the merge `9021c25`,
+  read, tests 6648 green, wheel byte-identical), moved from `b95ec02` (the v1.5.0 audit, code `f61787d`).
   The OpenAI/ChatGPT hosts are approved (the person, desk #373, 2026-11-21: "chck and merge").
-  Installed here by `cswap upgrade` (1.4.0 → 1.5.0, direct_url at `b95ec02`); `cswap status` checked.
+  Installed here 1.5.0 → 1.6.0 (direct_url at `3cf84e3`, installed files == src, RECORD clean); `cswap status` checked.
+  `cswap upgrade` hung 10 minutes with no output on 2026-12-12 and was killed; its own `uv tool install` command,
+  run directly, finished in under two minutes. Cause not found (a uv cache lock held by another session is likely).
 - It moves under the kit's D101 grant: only `refs/tags/audited`, only to a descendant, with the old
   commit recorded first.
 
@@ -52,7 +54,14 @@ State as of 2026-12-10 (kit pin v0.1.355, the watcher moving each release; trust
 
 ## Upstream
 
-- Last release adopted: `v1.5.0`, merged at `f61787d` on 2026-12-06, on the read (the person away; tagged upstream
+- Last release adopted: `v1.6.0`, merged at `9021c25` on 2026-12-12, on the read (the person away; tagged 2026-12-11
+  21:39 +0300). Read in full: the `claude.disableAccountDialog` writer of Claude Code's `settings.json` (only from
+  `cswap config set|unset`; not run here, the person's choice), `tokens.py`, the `cswap login`/`add-token` changes.
+  The gate gained Claude-settings patterns (99c85ab, tests/test_redflag_patterns.py). Merge conflicts: `cli.py`
+  (imports, the usage-server wrap of `cswap auto`, the `--provider all` list), `docs/json-output.md`, README's
+  account-dialog line, `tests/test_config_cli.py`'s key count (19). `.python-version` is now 3.15 upstream, not
+  installed here: tests ran with `UV_PYTHON=3.14`. Run the gate as `bash scripts/redflag.sh` (it is bash, not sh).
+- Before it, `v1.5.0`, merged at `f61787d` on 2026-12-06, on the read (the person away; tagged upstream
   2026-12-05 21:28 +0300, found at this session's start-up fetch: no upstream watcher yet, kit #26). The gate's two
   red flags were `claude.ai` as a download link in error text, never requested, and `cswap desktop`'s macOS/Windows
   process starts, unreachable on Linux. Before it, `v1.4.0` at `581b7e6`.
@@ -95,13 +104,14 @@ State as of 2026-12-10 (kit pin v0.1.355, the watcher moving each release; trust
   kit is also installed at user scope (the machine pin), and the client refuses a project-scope add whose ref differs
   from it. A move works once the machine pin has moved to the same release first, as v0.1.342 did (the watcher moved
   it itself, 2026-12-07); v0.1.341 was skipped. v0.1.344 failed so (2026-12-07): the watcher now retries a failed move at each poll, said once. The machine pin moves only at the kit's daily Claude batch (05:05 CET, the lead 2026-12-07), so a release waits for it; the kit's L361 (no user-scope entry) ends the wait once released.
-- **/data is failing** (2026-12-08, october-mx D22): one corrupt git object here, repaired from GitHub. On 2026-12-11 the
-  clones in /data/sources move to a new SSD (path change announced by october-mx/sysadmin); keep everything pushed.
+- **/data is failing** (2026-12-08, october-mx D22): one corrupt git object here, repaired from GitHub. The move to a new
+  SSD announced for 2026-12-11 had not changed this clone's path by 2026-12-12 (still the NTFS disk; fsck clean,
+  core.fileMode false); keep everything pushed.
   The disk dropped 2026-12-09 16:48 and came back 12-10 after chkdsk; this clone came through whole (fsck clean,
   config and remotes intact, `audited` = b95ec02 here and on origin). A file rewritten by rename on /data may be lost.
-- **Upstream after v1.5.0** (2026-12-10, no tag yet): `cswap tokens` (#613) and login fixes (#675, #676) on main. The
-  "This session belongs to another account" stop (upstream #637, #680) has no code fix: `CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG=1`
-  in the user settings' `env`, told to the person 2026-12-10 as theirs to set.
+- **The account-dialog stop** (upstream #637, #680, #681): 1.6.0's `cswap config set claude.disableAccountDialog true`
+  writes `CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG=1` into `~/.claude/settings.json`'s `env` (re-serializing that file, which
+  the kit also writes). Told to the person as theirs to run; not run by this seat.
 - **Autobump built** (2026-12-06): the watcher runs `kittrack.py watch --move` and makes each trusted move itself,
   with `--no-restart`; its line says moved (then `git push origin main` and react) or failed (said once, retried at
   each poll until it moves; a failure that persists is a kit defect, `report-to-kit`).
