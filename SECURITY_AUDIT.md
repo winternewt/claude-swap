@@ -1802,3 +1802,4 @@ on a new machine, which nothing here runs.
 | 2026-12-13 | v0.1.372 → v0.1.373 (moved) | not run | nothing: trusted while private, the person 2026-12-06 | Moved by `scripts/kittrack.py move --trusted`; the installed copy not checked. |
 | 2026-12-13 | v0.1.373 → v0.1.374 (moved) | not run | nothing: trusted while private, the person 2026-12-06 | Moved by `scripts/kittrack.py move --trusted`; the installed copy not checked. |
 | 2026-12-13 | v0.1.374 → v0.1.375 (moved) | not run | nothing: trusted while private, the person 2026-12-06 | Moved by `scripts/kittrack.py move --trusted`; the installed copy not checked. |
+| 2026-12-13 | v0.1.375 → v0.1.376 (moved) | not run | nothing: trusted while private, the person 2026-12-06 | Moved by `scripts/kittrack.py move --trusted`; the installed copy not checked. |
