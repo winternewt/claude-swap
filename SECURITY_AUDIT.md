@@ -4,7 +4,7 @@
 backdoor? It handles Claude Code OAuth tokens, so the bar is: tokens must never
 leave the machine except to Anthropic's own endpoints.
 
-**Audit date:** 2026-10-08, extended 2026-10-10, 2026-10-16, 2026-11-04, 2026-11-07, 2026-11-09, 2026-11-14, 2026-11-26, 2026-11-30, 2026-12-02, 2026-12-06 and 2026-12-12
+**Audit date:** 2026-10-08, extended 2026-10-10, 2026-10-16, 2026-11-04, 2026-11-07, 2026-11-09, 2026-11-14, 2026-11-26, 2026-11-30, 2026-12-02, 2026-12-06, 2026-12-12 and 2026-12-14
 **Versions audited:** `0.26.0`; `0.27.0`, `0.27.1` and `0.27.2`; `0.28.0` and
 `0.29.0`; `0.30.0` and `1.0.0` (see
 [below](#also-audited-0300-and-100-and-the-fork-merge-41cc1fb)); `1.1.0` (see
@@ -12,10 +12,11 @@ leave the machine except to Anthropic's own endpoints.
 [below](#also-audited-120-and-the-fork-merge-6aa982f)); `1.3.0` (see
 [below](#also-audited-130-and-the-fork-merge-e4a092c)); `1.4.0` (see
 [below](#also-audited-140-and-the-fork-merge-581b7e6)); `1.5.0` (see
-[below](#also-audited-150-and-the-fork-merge-f61787d)); `1.6.0` (the last adopted, see
-[below](#also-audited-160-and-the-fork-merge-9021c25));
+[below](#also-audited-150-and-the-fork-merge-f61787d)); `1.6.0` (see
+[below](#also-audited-160-and-the-fork-merge-9021c25)); `1.7.0` (the last adopted, see
+[below](#also-audited-170-and-the-fork-merge-1c9d179));
 the fork's `0.27.0b1` at commits `33bb12f` and `5a2211f`, its `0.28.0b1` at
-`70dde18`, its `0.29.0` at `babc945`, and its `1.0.0` at `41cc1fb`, its `1.1.0` at `313ec51`, its `1.2.0` at `6aa982f`, its `1.3.0` at `e4a092c`, its `1.4.0` at `581b7e6`, its `1.5.0` at `f61787d`, and its `1.6.0` at `9021c25` (git installs, which
+`70dde18`, its `0.29.0` at `babc945`, and its `1.0.0` at `41cc1fb`, its `1.1.0` at `313ec51`, its `1.2.0` at `6aa982f`, its `1.3.0` at `e4a092c`, its `1.4.0` at `581b7e6`, its `1.5.0` at `f61787d`, its `1.6.0` at `9021c25`, and its `1.7.0` at `1c9d179` (git installs, which
 `cswap upgrade` installs through the `audited` tag)
 **Previous audits:** 2026-08-14 (`0.25.0`), 2026-06-25 (`0.14.0` / `0.15.0b1`)
 **Auditor:** independent review on the `winternewt` fork
@@ -1238,12 +1239,85 @@ files, byte-identical), no `.pth`, the two console scripts, and
 only. The `.venv` the suite ran in matched every installed file's RECORD
 hash (1152 files), after the 2026-12-09 disk fault on `/data`.
 
+### Also audited: `1.7.0`, and the fork merge `1c9d179`
+
+Read on 2026-12-14 by the `downstream` seat while the person was away, and
+**adopted on the read**: no host is contacted that was not before, and no
+new process runs on Linux, nor any persistence or dependency; the published
+artifacts equal the tag. `v1.6.0 → v1.7.0` is 13 upstream commits, 9 files
+under `src/`, none new; `pyproject.toml` and `uv.lock` change the version
+only.
+
+The gate stopped on two red flags, both read:
+
+- **`claude.ai` in `desktop.py`**: the same error-message literal 1.5.0
+  added; `desktop.py` is unchanged. Desk #606 is still open; 1.7.0 adds no
+  other address.
+- **15 added lines on `urllib` and `subprocess`**: the redirect guard in
+  `oauth.py` and a renamed `TimeoutExpired` handler, read in full below.
+
+Read in full, the Linux-affecting changes (all hardening):
+
+- **`oauth.py`, `bearer_request` and `open_no_redirect`.** Every request
+  that carries the OAuth access token (profile, usage, the usage probe) now
+  adds `Authorization` as an unredirected header, and every token request,
+  the refresh included, goes through an opener whose redirect handler
+  returns `None`: a 3xx comes back as an `HTTPError`, and no second request
+  is made. Before, urllib's default opener followed a redirect and copied
+  the token to the new host. Same hosts (`api.anthropic.com`,
+  `platform.claude.com`), same payloads.
+- **`subscription.py`, `fetch_plan`**: the same two helpers in place of a
+  plain `urlopen`; same URL.
+- **`logging_config.py`**: the log directory is created `0700` and the log
+  file `0600` (an `opener` with mode `0o600`, then `fchmod` on POSIX), since
+  log lines can name an account's email. Before, both took the umask's mode.
+- **`update_check.py`**: the two child interpreters that read the installed
+  version now run with `-P` (no script directory on `sys.path`); the code
+  they run is unchanged.
+- **`credentials.py`, `_backup_fits_keychain`**: on Linux it is always
+  false, so every backup and its retained `.prev` still go to the `.enc`
+  files as before; the new cleanup after a retained generation does nothing
+  when the Keychain is not in use.
+
+macOS only, read and accepted (the person, desk #226): `macos_keychain.py`
+adds `fits_stdin`, so a backup too long for `security -i` stdin goes to its
+`.enc` file instead of being passed in argv; `app_bundle.py` and
+`launch_agent.py` add `-P` to the interpreter they start. Outside the
+package: README and `docs/menubar.md` reword the account-dialog notes; the
+tests add loopback-only redirect tests (`real_open_no_redirect` clears the
+proxy variables and serves on `127.0.0.1`) and a log-mode test.
+
+**Published `1.7.0` == its tag.** `redflag.sh 1.7.0 --baseline 1.6.0 --repo .
+--git-ref v1.7.0`: the PyPI SHA256s verify, all 51 package files match the
+tag, the wheel and sdist ship identical code.
+
+| Release | Artifact | SHA256 |
+|---|---|---|
+| `1.7.0` | wheel | `7c15c5ee09fb36214f9569e9a1d7b95ef0833d259d325e1f1661b2a9b4d20fcb` |
+| `1.7.0` | sdist | `b5a5593cb82f684ed8a997432dbe17d696f16d5f4e15236301e5e1e86949b12c` |
+
+**Fork merge `1c9d179`** (`git merge --no-ff v1.7.0`). It conflicted in two
+documents only:
+- `README.md`: upstream's reworded "Continuing sessions" and account-dialog
+  lines, the `docs/` link made relative.
+- `docs/menubar.md`: the fork's Codex paragraph, then upstream's
+  account-dialog paragraph.
+
+The fork's own `src/`, `pyproject.toml` and `uv.lock` patch on top of
+upstream is line for line the one `9021c25` carried (7424 `+`/`-` lines,
+`diff` empty). `nice -n 18 uv run pytest -q -n 4` on Python 3.14: 6690
+passed, 23 skipped, one failure in `test_locking.py`'s concurrency timing
+under four workers, which passed three times alone (`locking.py` and its
+tests are untouched by the release). A wheel built from `git archive
+1c9d179` with `uv build` holds exactly `src/claude_swap/`, byte-identical
+(SHA256 `07add768b63394654bd557c63943755420ccdbc4fe06ee746dab457b32b1a910`).
+
 ### To run exactly the audited version
 
 ```bash
-uv tool install 'claude-swap==1.6.0'       # current stable — verified clean
+uv tool install 'claude-swap==1.7.0'       # current stable — verified clean
 # or the audited fork commit (pin the full sha; a branch name moves):
-uv tool install --force --reinstall 'claude-swap @ git+https://github.com/winternewt/claude-swap.git@9021c25a93f974b70d151847046dbd72739f6b47'
+uv tool install --force --reinstall 'claude-swap @ git+https://github.com/winternewt/claude-swap.git@1c9d179aadc43e1fa5ff7d496aa8f432db84851e'
 # or follow the fork's audited tag (what `cswap upgrade` runs):
 uv tool install --force --reinstall 'claude-swap @ git+https://github.com/winternewt/claude-swap.git@audited'
 ```
@@ -1270,7 +1344,8 @@ seat's grant requires):
 | 2026-11-30 | `ee6db49` | `f77f559` | `e4a092c` |
 | 2026-12-02 | `f77f559` | `d6994a5` | `581b7e6` |
 | 2026-12-06 | `d6994a5` | `b95ec02` | `f61787d` |
-| 2026-12-12 | `b95ec02` | the commit adding this row | `9021c25` |
+| 2026-12-12 | `b95ec02` | `3cf84e3` | `9021c25` |
+| 2026-12-14 | `3cf84e3` | the commit adding this row | `1c9d179` |
 
 ---
 
