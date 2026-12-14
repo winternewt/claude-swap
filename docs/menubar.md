@@ -19,6 +19,8 @@ Enable *Settings → Auto-switch accounts* to run the same engine as [`cswap aut
 
 The Codex submenu shows quota, switches the default login and manages saved accounts. Toggle Codex auto-switch separately under Settings. Restart a running Codex client to use its new default login. [Codex accounts](codex.md)
 
+Open Claude Code sessions can pause after a switch until you answer Claude Code's account prompt; [Running alongside Claude Code](auto-switch.md#running-alongside-claude-code) has the setting that lets them carry on.
+
 ## The wrapper app
 
 `cswap menubar` runs from a small wrapper app, `/Applications/claude-swap Menubar.app`, that it builds (and refreshes after upgrades) on every start. The wrapper gives it the bundle identifier `com.claude-swap.menubar`, which menu bar managers (Dimble, Ice, Bartender, SaneBar) need to list, hide and order the icon. If `/Applications` is not writable the bundle lands in the data directory with a one-line warning; there, the first time a manager hides anything the icon goes down with it. Set `CLAUDE_SWAP_NO_BUNDLE=1` to run in the plain interpreter instead.
