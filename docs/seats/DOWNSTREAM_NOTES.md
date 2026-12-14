@@ -143,6 +143,7 @@ State as of 2026-12-12 (kit pin v0.1.366, the watcher moving each release; trust
   a new hard line is read and accepted by the seat while the kit is private (step 2 above).
 
 ## Reflect
+- reflect after 2026-12-21: classes/base/BASE.md as of v0.1.378 (every seat commit ends `Seat: <repo id>/<seat>`, save a patch for an outside upstream, #1101; a classifier misjudgement goes to the liaison, a missing rule to the kit, D300). Read as its adversary 2026-12-14: no concern; `kittrack.py` adds the Seat line since deaf2ff, and an upstream merge here is the fork's own commit, so it carries one too.
 - reflect after 2026-12-19: classes/base/BASE.md as of v0.1.367 (a release goes out public, never a draft; a failed step said at once to the asker; a declined team member told what the rule needs, #1143, #1145). Read as its adversary 2026-12-12: no concern; this seat cuts no releases and declines no team member.
 - reflect after 2026-12-18: classes/base/BASE.md as of v0.1.363 (work handed on carries a reply-by; any session may unstick another by the safe choice; the embassy section moved to ANOTHER_ORGANISATION.md). Read as its adversary 2026-12-11: no concern; this seat hands on no work and talks to no other organisation.
 - reflect after 2026-12-18: classes/base/BASE.md as of v0.1.361 (an item the person calls urgent ships by an urgent release, D282). Read as its adversary 2026-12-11: no concern; this seat cuts no releases.
