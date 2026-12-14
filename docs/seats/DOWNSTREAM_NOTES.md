@@ -1,15 +1,14 @@
 # Downstream seat — notes
 
-State as of 2026-12-12 (kit pin v0.1.366, the watcher moving each release; trusted while private, autobumped; upstream v1.6.0 adopted 2026-12-12).
+State as of 2026-12-14 (kit pin v0.1.381, the watcher moving each release; trusted while private, autobumped; upstream v1.7.0 adopted 2026-12-14).
 
 ## Marker
 
-- `audited` (a tag) → `3cf84e3`, the commit recording the v1.6.0 audit (2026-12-12; its code is the merge `9021c25`,
-  read, tests 6648 green, wheel byte-identical), moved from `b95ec02` (the v1.5.0 audit, code `f61787d`).
-  The OpenAI/ChatGPT hosts are approved (the person, desk #373, 2026-11-21: "chck and merge").
-  Installed here 1.5.0 → 1.6.0 (direct_url at `3cf84e3`, installed files == src, RECORD clean); `cswap status` checked.
-  `cswap upgrade` hung 10 minutes with no output on 2026-12-12 and was killed; its own `uv tool install` command,
-  run directly, finished in under two minutes. Cause not found (a uv cache lock held by another session is likely).
+- `audited` (a tag) → `6cafd0c`, the commit recording the v1.7.0 audit (2026-12-14; its code is the merge `1c9d179`,
+  read, tests 6690 green bar one locking-timing flake that passes alone, wheel byte-identical), moved from `3cf84e3`
+  (the v1.6.0 audit, code `9021c25`). The OpenAI/ChatGPT hosts are approved (the person, desk #373, 2026-11-21).
+  Installed here 1.6.0 → 1.7.0 by `cswap upgrade` (direct_url at `6cafd0c`, installed files == src); `cswap status`
+  checked. The upgrade ran in under five minutes this time (the 2026-12-12 hang did not recur).
 - It moves under the kit's D101 grant: only `refs/tags/audited`, only to a descendant, with the old
   commit recorded first.
 
@@ -54,7 +53,11 @@ State as of 2026-12-12 (kit pin v0.1.366, the watcher moving each release; trust
 
 ## Upstream
 
-- Last release adopted: `v1.6.0`, merged at `9021c25` on 2026-12-12, on the read (the person away; tagged 2026-12-11
+- Last release adopted: `v1.7.0`, merged at `1c9d179` on 2026-12-14, on the read (the person away; tagged 2026-12-14
+  21:39 +0300, found at the session's resume fetch). All hardening: the OAuth token no longer follows a redirect
+  (`oauth.bearer_request`, `open_no_redirect`), the log is 0600 in a 0700 folder, child interpreters run with `-P`.
+  Conflicts in README (account-dialog lines, link made relative) and `docs/menubar.md` (both paragraphs kept).
+- Before it, `v1.6.0`, merged at `9021c25` on 2026-12-12, on the read (the person away; tagged 2026-12-11
   21:39 +0300). Read in full: the `claude.disableAccountDialog` writer of Claude Code's `settings.json` (only from
   `cswap config set|unset`; not run here, the person's choice), `tokens.py`, the `cswap login`/`add-token` changes.
   The gate gained Claude-settings patterns (99c85ab, tests/test_redflag_patterns.py). Merge conflicts: `cli.py`
