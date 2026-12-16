@@ -4,7 +4,8 @@ State as of 2026-12-14 (kit pin v0.1.381, the watcher moving each release; trust
 
 ## Marker
 
-- `audited` (a tag) → `6cafd0c`, the commit recording the v1.7.0 audit (2026-12-14; its code is the merge `1c9d179`,
+- `audited` (a tag) → `6692e92` since 2026-12-16 (the fork's own Codex fix `74008d8`, installed here); before it
+  `6cafd0c`, the commit recording the v1.7.0 audit (2026-12-14; its code is the merge `1c9d179`,
   read, tests 6690 green bar one locking-timing flake that passes alone, wheel byte-identical), moved from `3cf84e3`
   (the v1.6.0 audit, code `9021c25`). The OpenAI/ChatGPT hosts are approved (the person, desk #373, 2026-11-21).
   Installed here 1.6.0 → 1.7.0 by `cswap upgrade` (direct_url at `6cafd0c`, installed files == src); `cswap status`
