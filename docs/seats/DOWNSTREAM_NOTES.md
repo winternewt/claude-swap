@@ -98,11 +98,13 @@ State as of 2026-12-14 (kit pin v0.1.381, the watcher moving each release; trust
 
 ## Open with the person
 
-- **Codex account 2 shows no usage** (the person, 2026-12-16): its saved login answers `token_revoked`; a plain
-  `codex login` revokes the login active at the time (Codex 0.177/0.178 `clear_existing_auth_before_login`), and
-  `docs/codex.md` tells users to add accounts that way. Given the person a sandboxed re-login (switch away, a
-  temporary `CODEX_HOME` login, `cswap codex add`, switch back); rehearsed with fake logins. Waiting on their pick:
-  a `cswap codex login` command plus a clear `token_revoked` error and fixed docs (recommended), or the error and docs only.
+- **Codex account 2's login is revoked** (the person, 2026-12-16): a plain `codex login` revokes the login active at the
+  time, and `docs/codex.md` told users to add accounts that way. Landed as 74008d8 (the error names a revoked login,
+  the docs show a sign-in in an empty `CODEX_HOME`), audited in 6692e92, `audited` moved `6cafd0c` -> `6692e92`,
+  installed 2026-12-16 (code newer than upstream 1.7.0; `--version` still says 1.7.0).
+  Waiting on the person: desk [#860](https://github.com/fogbank-isles/desk/issues/860), their move, the sign-in by
+  `~/moves/run-860.sh` (result in `~/moves/860.txt`); once it says success, post `**Done:**` there. Desk
+  [#859](https://github.com/fogbank-isles/desk/issues/859): build `cswap codex login` or not; default, not built.
 - **Desk [#577](https://github.com/fogbank-isles/desk/issues/577) withdrawn, decided elsewhere** (2026-12-06): the person,
   "until kit is public, you move it no questions asked ... Should've been kit defect, grant request, not my item".
   The kit is trusted while private (2446567, handed by agents-kit/builder): on the watcher's line, `kittrack.py move
