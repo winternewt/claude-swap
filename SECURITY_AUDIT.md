@@ -1312,19 +1312,36 @@ tests are untouched by the release). A wheel built from `git archive
 1c9d179` with `uv build` holds exactly `src/claude_swap/`, byte-identical
 (SHA256 `07add768b63394654bd557c63943755420ccdbc4fe06ee746dab457b32b1a910`).
 
+### Also audited: the fork's own commit `74008d8` (2026-12-16)
+
+Codex only: a 401 or 403 from the usage endpoint is now told apart by the
+error code in its body, so a login OpenAI revoked is named as revoked. Delta
+since `1c9d179` over `src/`, `pyproject.toml` and `uv.lock`: `cli.py` (help
+text) and `codex_usage.py`, 31 lines added, 5 removed, read in full. No new
+host, request, subprocess, file write or dependency. At most 64 KiB of the
+error body is read; only `error.code` is compared with a fixed string, and
+nothing from the body is shown, logged or stored. The advice no longer says to
+run plain `codex login`, which revokes the active login (read in Codex 0.177.4
+and 0.178.0: `clear_existing_auth_before_login`).
+
+Tests: 6696 passed, 23 skipped. A wheel built from `git archive 74008d8` with
+`uv build` holds `src/claude_swap/` byte for byte (sha256
+`c9211238800238fb83dc3dccc941f7d7d0ff5c4d2531afd79cc5c233f33c5b0b`).
+**Verdict: clean.**
+
 ### To run exactly the audited version
 
 ```bash
 uv tool install 'claude-swap==1.7.0'       # current stable — verified clean
 # or the audited fork commit (pin the full sha; a branch name moves):
-uv tool install --force --reinstall 'claude-swap @ git+https://github.com/winternewt/claude-swap.git@1c9d179aadc43e1fa5ff7d496aa8f432db84851e'
+uv tool install --force --reinstall 'claude-swap @ git+https://github.com/winternewt/claude-swap.git@74008d8b57fdc991a518d1451397a1689c6af5b3'
 # or follow the fork's audited tag (what `cswap upgrade` runs):
 uv tool install --force --reinstall 'claude-swap @ git+https://github.com/winternewt/claude-swap.git@audited'
 ```
 
-Any commit after `9021c25` that touches `src/` or `pyproject.toml` is
+Any commit after `74008d8` that touches `src/` or `pyproject.toml` is
 **unaudited**. The `audited` tag points at the commit that records this
-sentence. Its code is `9021c25`'s: the commits after it touch only this file,
+sentence. Its code is `74008d8`'s: the commits after it touch only this file,
 `scripts/`, `tests/` and `docs/`.
 
 **Marker history** (the old commit is recorded here before each move, as the
@@ -1345,7 +1362,8 @@ seat's grant requires):
 | 2026-12-02 | `f77f559` | `d6994a5` | `581b7e6` |
 | 2026-12-06 | `d6994a5` | `b95ec02` | `f61787d` |
 | 2026-12-12 | `b95ec02` | `3cf84e3` | `9021c25` |
-| 2026-12-14 | `3cf84e3` | the commit adding this row | `1c9d179` |
+| 2026-12-14 | `3cf84e3` | `6cafd0c` | `1c9d179` |
+| 2026-12-16 | `6cafd0c` | the commit adding this row | `74008d8` |
 
 ---
 
