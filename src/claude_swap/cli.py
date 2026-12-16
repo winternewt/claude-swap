@@ -2024,8 +2024,9 @@ def _codex_command(argv: list[str]) -> None:
     parser = parser_type(
         prog=f"{_prog_name()} codex",
         description=(
-            "Manage file-backed Codex CLI accounts. Run 'codex login' for an "
-            "account, then use 'cswap codex add' to save it."
+            "Manage file-backed Codex CLI accounts. 'cswap codex add' saves the "
+            "current login. Plain 'codex login' revokes the active login: sign in "
+            "to further accounts as docs/codex.md shows."
         ),
     )
     parser.add_argument("--debug", action="store_true", help="Enable debug logging")

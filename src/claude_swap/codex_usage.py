@@ -17,6 +17,14 @@ DEFAULT_REFRESH_TOKEN_URL = "https://auth.openai.com/oauth/token"
 CODEX_OAUTH_CLIENT_ID = "app_EMoamEEZ73f0CkXaXp7hrann"
 
 
+# Plain ``codex login`` first revokes the login it finds in CODEX_HOME, so it
+# is not advice to give while another account is active.
+_SIGN_IN_AGAIN = (
+    "sign in again as docs/codex.md shows (\"Adding or renewing a login\"); "
+    "plain 'codex login' revokes the active login"
+)
+
+
 class CodexUsageError(Exception):
     """Codex usage could not be fetched or decoded."""
 
@@ -335,6 +343,19 @@ def _merge_reset_credit_details(usage: dict[str, Any], payload: object) -> None:
     usage["reset_credits"] = details
 
 
+def _token_revoked(exc: urllib.error.HTTPError) -> bool:
+    """Whether the service says this login was revoked, not merely expired.
+
+    Only the fixed code is compared; nothing from the body is ever shown.
+    """
+    try:
+        payload = json.loads(exc.read(65536).decode("utf-8"))
+    except (AttributeError, KeyError, OSError, ValueError, http.client.HTTPException):
+        return False
+    error = payload.get("error") if isinstance(payload, dict) else None
+    return isinstance(error, dict) and error.get("code") == "token_revoked"
+
+
 def fetch_codex_usage(
     auth: dict[str, Any],
     *,
@@ -349,9 +370,13 @@ def fetch_codex_usage(
             payload = json.loads(response.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
         if exc.code in (401, 403):
+            reason = (
+                "OpenAI revoked this Codex login"
+                if _token_revoked(exc)
+                else "Codex OAuth token is expired or unauthorized"
+            )
             raise CodexUsageError(
-                "Codex OAuth token is expired or unauthorized; run 'codex login', "
-                "then refresh it with 'cswap codex add'",
+                f"{reason}; {_SIGN_IN_AGAIN}",
                 status_code=exc.code,
             ) from exc
         raise CodexUsageError(
@@ -498,7 +523,7 @@ def refresh_codex_auth(
         if exc.code in (400, 401, 403):
             raise CodexUsageError(
                 "Codex refresh token is expired, revoked, or already used; "
-                "run 'codex login', then refresh it with 'cswap codex add'",
+                f"{_SIGN_IN_AGAIN}",
                 status_code=exc.code,
             ) from exc
         raise CodexUsageError(

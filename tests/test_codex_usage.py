@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import base64
+import io
 import json
+
+import pytest
 
 from claude_swap import codex_usage
 
@@ -526,9 +529,35 @@ def test_fetch_usage_explains_expired_or_unauthorized_credentials(monkeypatch):
     try:
         codex_usage.fetch_codex_usage(_auth())
     except codex_usage.CodexUsageError as exc:
-        assert "codex login" in str(exc)
+        assert str(exc).startswith("Codex OAuth token is expired or unauthorized; ")
+        assert "plain 'codex login' revokes the active login" in str(exc)
     else:
         raise AssertionError("expected a Codex usage error")
+
+
+@pytest.mark.parametrize(
+    ("body", "revoked"),
+    [
+        (b'{"error": {"code": "token_revoked", "message": "synthetic-message"}}', True),
+        (b'{"error": {"code": "token_expired"}}', False),
+        (b'{"error": "token_revoked"}', False),
+        (b"[]", False),
+        (b"\xff not json", False),
+    ],
+)
+def test_fetch_usage_names_a_revoked_login(monkeypatch, body, revoked):
+    def urlopen(request, *, timeout):
+        raise codex_usage.urllib.error.HTTPError(
+            request.full_url, 401, "Unauthorized", {}, io.BytesIO(body)
+        )
+
+    monkeypatch.setattr(codex_usage.urllib.request, "urlopen", urlopen)
+
+    with pytest.raises(codex_usage.CodexUsageError) as caught:
+        codex_usage.fetch_codex_usage(_auth())
+    assert caught.value.status_code == 401
+    assert str(caught.value).startswith("OpenAI revoked this Codex login; ") is revoked
+    assert "synthetic-message" not in str(caught.value)
 
 
 def test_fetch_usage_wraps_timeout(monkeypatch):

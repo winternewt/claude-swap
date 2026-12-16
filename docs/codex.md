@@ -1,15 +1,9 @@
 # Codex CLI accounts
 
-`cswap` can also save and switch Codex CLI logins. Log into each account with `codex login`, then save it before logging into the next one:
+`cswap` can also save and switch Codex CLI logins. Save the login you already have, then add the others as below:
 
 ```bash
-codex login
-cswap codex add
-
-# Log in to the next Codex account, then save it too.
-codex login
-cswap codex add
-
+cswap codex add                  # save the current login
 cswap codex watch                # interactive quota monitor and switcher: s switch, a add the current login, x remove, d disable
 cswap codex list                 # accounts tagged by plan, e.g. [Codex Team]
 cswap codex usage                # Quota, credit allowance, and banked resets
@@ -22,13 +16,29 @@ cswap codex auto --once            # switch when active quota reaches the thresh
 cswap codex remove 2
 ```
 
+### Adding or renewing a login
+
+**Plain `codex login` revokes the login that is active.** Before it opens the browser it logs out of the one in `CODEX_HOME`, and that logout cancels the tokens at OpenAI (read in Codex 0.177.4 and 0.178.0). The copy `cswap` saved holds the same tokens, so that account stops working too, while a Codex that is already running may seem fine until it next reads the file. Sign in inside an empty `CODEX_HOME` instead:
+
+```bash
+d=$(mktemp -d ~/.codex-login.XXXXXX)
+CODEX_HOME=$d codex login
+CODEX_HOME=$d cswap codex add
+```
+
+The active login is untouched; `cswap codex switch N` selects the new one. The temporary folder keeps a copy of the login, so treat it as a secret.
+
+To renew the account that is active now, run `cswap codex switch` to another account first, then the three lines, then switch back. Otherwise the next switch saves the old active login over the new one. With no other account saved, plain `codex login` and `cswap codex add` are fine: there is no other login to lose.
+
+`cswap codex usage` says `OpenAI revoked this Codex login` when this has happened to a saved account.
+
 Usage-aware strategies consider switchable, enabled ChatGPT accounts only; API-key accounts have no subscription quota and are skipped.
 
 Codex switching preserves the rest of `CODEX_HOME` (configuration, skills, sessions, and history) and replaces only `auth.json`. Restart Codex after switching so its running process loads the selected login. For ChatGPT-backed file logins, the dashboard reads the same read-only Codex rate-limit endpoints used by Codex and shows the weekly window with a live reset countdown, the workspace/purchased credit balance, the per-user credit allowance when the service reports one, plus the number of banked resets and the earliest available reset's expiry. Credits, per-user allowances, and banked resets are shown separately because they are different resources. Window labels are derived from the duration reported by Codex, so older accounts that still return a 5-hour window remain correctly labelled. Each account is labelled by its ChatGPT plan (`Codex Team`, `Codex Pro`, `Codex Plus`, …) — read from the login token, the closest local equivalent to Claude Code's org name, since Codex stores no workspace name on disk. API-key accounts have no ChatGPT subscription quota, so they remain status-only. `cswap codex auto` honors `autoswitch.strategy` (`best` or `consume-first`) and the per-window thresholds `autoswitch.threshold5h` and `autoswitch.threshold7d` (Codex Weekly), and falls back to `autoswitch.weeklyThreshold` when `threshold7d` is unset. Other Claude strategy names use Codex’s best-account policy. The command uses the same threshold, cooldown, `--once`, `--dry-run`, and JSON event controls as Claude auto-switching; it prepares the account for the next Codex launch and reports when a restart is needed.
 
 Banked resets show a countdown and the earliest expiry in this machine's local time, including its date, timezone and UTC offset. During the last 24 hours the watch highlights the expiry, with stronger emphasis in the last hour. An elapsed expiry asks you to refresh usage rather than assuming the card is still available. Known expiry warnings remain visible during usage errors, marked as the last known reading. This display never redeems a reset.
 
-Codex must use its documented file credential store. If your `~/.codex/config.toml` says `cli_auth_credentials_store = "keyring"`, change it to `"file"`, run `codex login`, then add the account. The quota client uses `chatgpt_base_url` from that configuration when present. That endpoint receives the selected account’s bearer token. Both switchers use the same Codex account files and default login. Stop the other tool’s quota watchers and auto-switch processes before switching between installations.
+Codex must use its documented file credential store. If your `~/.codex/config.toml` says `cli_auth_credentials_store = "keyring"`, change it to `"file"`, run `codex login`, then add the account. Do this before saving other accounts. The quota client uses `chatgpt_base_url` from that configuration when present. That endpoint receives the selected account’s bearer token. Both switchers use the same Codex account files and default login. Stop the other tool’s quota watchers and auto-switch processes before switching between installations.
 
 The Codex provider comes from the MIT-licensed `errhythm/ccswap` code at `e7f2513`. This branch starts at the `winternewt/claude-swap` audited checkpoint `f5b8237`. Its audit covers the parent. To try the port from this checkout, use `uv run cswap codex --help`. Running `cswap upgrade` installs the release selected by the fork’s audited tag.
 
@@ -129,7 +139,7 @@ When `codex/sessions/` is absent, status, plan labels and usage snapshots do not
 
 ### Resolving a session conflict
 
-If both the session home and saved login moved, or their identities drifted, cswap blocks switch/add/remove/run for that account by design. First make sure no Codex process uses that session home. Then move `<backup root>/codex/sessions/<N>-<email-slug>/` and, if present, its sibling `.<N>-<email-slug>.stale.json` (an interrupted credential update) **out of the `sessions/` directory**, keeping them if you want their history and evidence. Run `codex login` for a fresh login, then `cswap codex add`, or remove the saved slot with `cswap codex remove N`. Do not move a live or uncertain home to bypass its guard. Finished run records under the home's `runs/` are kept; a damaged record keeps the account uncertain until it is removed.
+If both the session home and saved login moved, or their identities drifted, cswap blocks switch/add/remove/run for that account by design. First make sure no Codex process uses that session home. Then move `<backup root>/codex/sessions/<N>-<email-slug>/` and, if present, its sibling `.<N>-<email-slug>.stale.json` (an interrupted credential update) **out of the `sessions/` directory**, keeping them if you want their history and evidence. Make a fresh login as in [Adding or renewing a login](#adding-or-renewing-a-login), or remove the saved slot with `cswap codex remove N`. Do not move a live or uncertain home to bypass its guard. Finished run records under the home's `runs/` are kept; a damaged record keeps the account uncertain until it is removed.
 
 The backup root is `~/.local/share/claude-swap/` on Linux/WSL, or `<XDG_DATA_HOME>/claude-swap/` when `XDG_DATA_HOME` resolves to an absolute path (a leading `~` is expanded; empty/relative values use the default). Windows and macOS use `~/.claude-swap-backup/`. The folder suffix is the normalized email slug, so use the existing folder name rather than guessing it.
 
