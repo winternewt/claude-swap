@@ -98,6 +98,11 @@ State as of 2026-12-14 (kit pin v0.1.381, the watcher moving each release; trust
 
 ## Open with the person
 
+- **Codex account 2 shows no usage** (the person, 2026-12-16): its saved login answers `token_revoked`; a plain
+  `codex login` revokes the login active at the time (Codex 0.177/0.178 `clear_existing_auth_before_login`), and
+  `docs/codex.md` tells users to add accounts that way. Given the person a sandboxed re-login (switch away, a
+  temporary `CODEX_HOME` login, `cswap codex add`, switch back); rehearsed with fake logins. Waiting on their pick:
+  a `cswap codex login` command plus a clear `token_revoked` error and fixed docs (recommended), or the error and docs only.
 - **Desk [#577](https://github.com/fogbank-isles/desk/issues/577) withdrawn, decided elsewhere** (2026-12-06): the person,
   "until kit is public, you move it no questions asked ... Should've been kit defect, grant request, not my item".
   The kit is trusted while private (2446567, handed by agents-kit/builder): on the watcher's line, `kittrack.py move
