@@ -102,7 +102,8 @@ State as of 2026-12-14 (kit pin v0.1.381, the watcher moving each release; trust
 
 - **Codex sign-in, done 2026-12-19.** Desk [#860](https://github.com/fogbank-isles/desk/issues/860) closed with
   Done: account 2 works again (a newer login was already live; `run-860.sh` stopped at the browser step after its
-  `switch 3`, leaving account 3 selected; the person was told `cswap codex switch 2`). Desk
+  `switch 3`, leaving account 3 selected; that switch back was desk [#888](https://github.com/fogbank-isles/desk/issues/888),
+  closed Done: Codex on account 1 (Pro) since 13:18 CET, 2026-12-19). Desk
   [#859](https://github.com/fogbank-isles/desk/issues/859) answered "build it" (relayed): `cswap codex login` landed
   as 25853dd (`docs/DECISIONS.md` D1, this repo's first ledger entry), audited in 9fdf438, `audited` moved
   `6692e92` -> `9fdf438`, installed. A real sign-in through it has not been run yet; the next one the person makes
