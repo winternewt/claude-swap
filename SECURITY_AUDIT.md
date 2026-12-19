@@ -1329,19 +1329,48 @@ Tests: 6696 passed, 23 skipped. A wheel built from `git archive 74008d8` with
 `c9211238800238fb83dc3dccc941f7d7d0ff5c4d2531afd79cc5c233f33c5b0b`).
 **Verdict: clean.**
 
+### Also audited: the fork's own commit `25853dd` (2026-12-19)
+
+Codex only: the new `cswap codex login` (the person's decision, desk #859,
+`docs/DECISIONS.md` D1). Delta since `74008d8` over `src/`, `pyproject.toml`
+and `uv.lock`: `cli.py` (the subcommand and help text), `codex.py` and
+`codex_usage.py` (one message), 123 lines added, 9 removed, read in full. No
+new host, request or dependency; cswap itself sends nothing.
+
+- **One new subprocess:** the `codex` found on `PATH` by the existing
+  `resolve_codex_binary` (the one `cswap codex run` uses), argv fixed to
+  `login` or `login --device-auth`, `shell=False`, the caller's environment
+  with `CODEX_HOME` set to the private home. The sign-in itself is Codex's.
+- **New writes:** `<backup>/codex/logins/` (0700) and a `mkdtemp` home in it
+  (0700) holding a fixed `config.toml` (`cli_auth_credentials_store =
+  "file"`); Codex writes `auth.json` there. The home is kept, never deleted.
+- **Credential writes:** the slot file, as `add` writes it (`add` now runs
+  through the same `_save_login`, unchanged). The live `~/.codex/auth.json`
+  only when the new login has the live login's email and workspace and its
+  slot is the live one, re-read under the lock first, written before the slot;
+  an active slot with a session home is refused. Nothing is logged out,
+  revoked or removed.
+
+Tests: 6705 passed, 23 skipped; 9 new (`tests/test_codex_login.py`, a fake `codex` on `PATH`; one was
+seen to fail with the live renewal switched off). A real sign-in was not
+run. A wheel built from `git archive 25853dd` with `uv build` holds
+`src/claude_swap/` byte for byte (sha256
+`94a99770e3818c84a4db99fc2badb5bc949a7b87af062fccbba59da5c0355428`).
+**Verdict: clean.**
+
 ### To run exactly the audited version
 
 ```bash
 uv tool install 'claude-swap==1.7.0'       # current stable — verified clean
 # or the audited fork commit (pin the full sha; a branch name moves):
-uv tool install --force --reinstall 'claude-swap @ git+https://github.com/winternewt/claude-swap.git@74008d8b57fdc991a518d1451397a1689c6af5b3'
+uv tool install --force --reinstall 'claude-swap @ git+https://github.com/winternewt/claude-swap.git@25853ddbf4315bfb02a7a2bc3e9c9deec6082def'
 # or follow the fork's audited tag (what `cswap upgrade` runs):
 uv tool install --force --reinstall 'claude-swap @ git+https://github.com/winternewt/claude-swap.git@audited'
 ```
 
-Any commit after `74008d8` that touches `src/` or `pyproject.toml` is
+Any commit after `25853dd` that touches `src/` or `pyproject.toml` is
 **unaudited**. The `audited` tag points at the commit that records this
-sentence. Its code is `74008d8`'s: the commits after it touch only this file,
+sentence. Its code is `25853dd`'s: the commits after it touch only this file,
 `scripts/`, `tests/` and `docs/`.
 
 **Marker history** (the old commit is recorded here before each move, as the
@@ -1363,7 +1392,8 @@ seat's grant requires):
 | 2026-12-06 | `d6994a5` | `b95ec02` | `f61787d` |
 | 2026-12-12 | `b95ec02` | `3cf84e3` | `9021c25` |
 | 2026-12-14 | `3cf84e3` | `6cafd0c` | `1c9d179` |
-| 2026-12-16 | `6cafd0c` | the commit adding this row | `74008d8` |
+| 2026-12-16 | `6cafd0c` | `6692e92` | `74008d8` |
+| 2026-12-19 | `6692e92` | the commit adding this row | `25853dd` |
 
 ---
 
