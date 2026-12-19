@@ -4,7 +4,8 @@ State as of 2026-12-14 (kit pin v0.1.381, the watcher moving each release; trust
 
 ## Marker
 
-- `audited` (a tag) → `6692e92` since 2026-12-16 (the fork's own Codex fix `74008d8`, installed here); before it
+- `audited` (a tag) → `9fdf438` since 2026-12-19 (the fork's own `cswap codex login`, `25853dd`, installed here);
+  before it `6692e92` (2026-12-16, the fork's Codex fix `74008d8`); before that
   `6cafd0c`, the commit recording the v1.7.0 audit (2026-12-14; its code is the merge `1c9d179`,
   read, tests 6690 green bar one locking-timing flake that passes alone, wheel byte-identical), moved from `3cf84e3`
   (the v1.6.0 audit, code `9021c25`). The OpenAI/ChatGPT hosts are approved (the person, desk #373, 2026-11-21).
@@ -99,13 +100,13 @@ State as of 2026-12-14 (kit pin v0.1.381, the watcher moving each release; trust
 
 ## Open with the person
 
-- **Codex account 2's login is revoked** (the person, 2026-12-16): a plain `codex login` revokes the login active at the
-  time, and `docs/codex.md` told users to add accounts that way. Landed as 74008d8 (the error names a revoked login,
-  the docs show a sign-in in an empty `CODEX_HOME`), audited in 6692e92, `audited` moved `6cafd0c` -> `6692e92`,
-  installed 2026-12-16 (code newer than upstream 1.7.0; `--version` still says 1.7.0).
-  Waiting on the person: desk [#860](https://github.com/fogbank-isles/desk/issues/860), their move, the sign-in by
-  `~/moves/run-860.sh` (result in `~/moves/860.txt`); once it says success, post `**Done:**` there. Desk
-  [#859](https://github.com/fogbank-isles/desk/issues/859): build `cswap codex login` or not; default, not built.
+- **Codex sign-in, done 2026-12-19.** Desk [#860](https://github.com/fogbank-isles/desk/issues/860) closed with
+  Done: account 2 works again (a newer login was already live; `run-860.sh` stopped at the browser step after its
+  `switch 3`, leaving account 3 selected; the person was told `cswap codex switch 2`). Desk
+  [#859](https://github.com/fogbank-isles/desk/issues/859) answered "build it" (relayed): `cswap codex login` landed
+  as 25853dd (`docs/DECISIONS.md` D1, this repo's first ledger entry), audited in 9fdf438, `audited` moved
+  `6692e92` -> `9fdf438`, installed. A real sign-in through it has not been run yet; the next one the person makes
+  is its first. Each upstream adoption must keep `_save_login`, `login_account` and their tests in `codex.py`.
 - **Desk [#577](https://github.com/fogbank-isles/desk/issues/577) withdrawn, decided elsewhere** (2026-12-06): the person,
   "until kit is public, you move it no questions asked ... Should've been kit defect, grant request, not my item".
   The kit is trusted while private (2446567, handed by agents-kit/builder): on the watcher's line, `kittrack.py move
