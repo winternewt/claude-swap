@@ -18,7 +18,13 @@ cswap codex remove 2
 
 ### Adding or renewing a login
 
-**Plain `codex login` revokes the login that is active.** Before it opens the browser it logs out of the one in `CODEX_HOME`, and that logout cancels the tokens at OpenAI (read in Codex 0.177.4 and 0.178.0). The copy `cswap` saved holds the same tokens, so that account stops working too, while a Codex that is already running may seem fine until it next reads the file. Sign in inside an empty `CODEX_HOME` instead:
+```bash
+cswap codex login
+```
+
+It runs `codex login` in a private Codex home of its own (under `<backup>/codex/logins/`), then saves the account as `cswap codex add` would: a new account gets the next slot, a known one has its saved login replaced. The active login is never touched, so `cswap codex switch N` selects the new account. Renewing the account that is active now replaces its live login too, and Codex must be restarted. `--slot N` picks the slot; `--device-auth` signs in with a device code on a machine without a browser. The private home keeps a copy of the login, and its path is printed: treat it as a secret and delete it when you like. If the save fails, the sign-in stays there, and the error names the `cswap codex add` line that saves it.
+
+**Never plain `codex login` with cswap.** Before it opens the browser it logs out of the login in `CODEX_HOME`, and that logout cancels the tokens at OpenAI (read in Codex 0.177.4 and 0.178.0). The copy `cswap` saved holds the same tokens, so that account stops working too, while a Codex that is already running may seem fine until it next reads the file. Without this command, sign in inside an empty `CODEX_HOME`:
 
 ```bash
 d=$(mktemp -d ~/.codex-login.XXXXXX)
@@ -26,9 +32,7 @@ CODEX_HOME=$d codex login
 CODEX_HOME=$d cswap codex add
 ```
 
-The active login is untouched; `cswap codex switch N` selects the new one. The temporary folder keeps a copy of the login, so treat it as a secret.
-
-To renew the account that is active now, run `cswap codex switch` to another account first, then the three lines, then switch back. Otherwise the next switch saves the old active login over the new one. With no other account saved, plain `codex login` and `cswap codex add` are fine: there is no other login to lose.
+To renew the active account that way, `cswap codex switch` to another account first, then the three lines, then switch back; otherwise the next switch saves the old active login over the new one.
 
 `cswap codex usage` says `OpenAI revoked this Codex login` when this has happened to a saved account.
 
@@ -38,7 +42,7 @@ Codex switching preserves the rest of `CODEX_HOME` (configuration, skills, sessi
 
 Banked resets show a countdown and the earliest expiry in this machine's local time, including its date, timezone and UTC offset. During the last 24 hours the watch highlights the expiry, with stronger emphasis in the last hour. An elapsed expiry asks you to refresh usage rather than assuming the card is still available. Known expiry warnings remain visible during usage errors, marked as the last known reading. This display never redeems a reset.
 
-Codex must use its documented file credential store. If your `~/.codex/config.toml` says `cli_auth_credentials_store = "keyring"`, change it to `"file"`, run `codex login`, then add the account. Do this before saving other accounts. The quota client uses `chatgpt_base_url` from that configuration when present. That endpoint receives the selected account’s bearer token. Both switchers use the same Codex account files and default login. Stop the other tool’s quota watchers and auto-switch processes before switching between installations.
+Codex must use its documented file credential store. If your `~/.codex/config.toml` says `cli_auth_credentials_store = "keyring"`, change it to `"file"`, run `cswap codex login`. Do this before saving other accounts. The quota client uses `chatgpt_base_url` from that configuration when present. That endpoint receives the selected account’s bearer token. Both switchers use the same Codex account files and default login. Stop the other tool’s quota watchers and auto-switch processes before switching between installations.
 
 The Codex provider comes from the MIT-licensed `errhythm/ccswap` code at `e7f2513`. This branch starts at the `winternewt/claude-swap` audited checkpoint `f5b8237`. Its audit covers the parent. To try the port from this checkout, use `uv run cswap codex --help`. Running `cswap upgrade` installs the release selected by the fork’s audited tag.
 

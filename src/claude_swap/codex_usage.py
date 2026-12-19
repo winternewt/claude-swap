@@ -20,7 +20,7 @@ CODEX_OAUTH_CLIENT_ID = "app_EMoamEEZ73f0CkXaXp7hrann"
 # Plain ``codex login`` first revokes the login it finds in CODEX_HOME, so it
 # is not advice to give while another account is active.
 _SIGN_IN_AGAIN = (
-    "sign in again as docs/codex.md shows (\"Adding or renewing a login\"); "
+    "sign in again with 'cswap codex login'; "
     "plain 'codex login' revokes the active login"
 )
 

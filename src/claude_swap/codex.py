@@ -53,6 +53,7 @@ from claude_swap.process_detection import is_codex_running
 from claude_swap.usage_store import SERVE_TTL_S, UsageEntry
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
     from claude_swap.codex_session import Custody, ReconcileResult
 
 
@@ -516,12 +517,88 @@ class CodexAccountSwitcher:
         return self._match_account_number(data["accounts"], email, account_id)
 
     def add_account(self, slot: int | None = None, assume_yes: bool = False) -> None:
-        live_auth = self._read_live_auth()
+        self._save_login(self._read_live_auth, slot, assume_yes, from_live=True)
+
+    def login_account(self, slot: int | None = None, device_auth: bool = False) -> None:
+        """Sign in with ``codex login`` in a private home, then save that login.
+
+        Plain ``codex login`` first logs out the login in its home and has
+        OpenAI revoke it. Run in a fresh home of its own, it has nothing to
+        revoke, and the live home is never touched by Codex. The sign-in is
+        then saved as ``add`` would save it. Should it belong to the account
+        that is live now, the live login is replaced too: otherwise the next
+        switch away would write the old live login back over the new one.
+        The private home is kept, its path printed, so a sign-in is never lost
+        to a save that failed.
+        """
+        import subprocess
+
+        from claude_swap.codex_binary import resolve_codex_binary
+
+        env = dict(os.environ)
+        try:
+            binary = resolve_codex_binary(env)
+        except SessionError:
+            raise ConfigError("The Codex CLI ('codex') was not found on PATH") from None
+        self._setup_directories()
+        logins = self.provider_dir / "logins"
+        logins.mkdir(exist_ok=True)
+        if sys.platform != "win32":
+            os.chmod(logins, 0o700)
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ-")
+        home = Path(tempfile.mkdtemp(prefix=stamp, dir=logins))
+        # Codex's own default store is the file, but say so: a keyring login
+        # would leave nothing here for cswap to save.
+        (home / "config.toml").write_text(
+            'cli_auth_credentials_store = "file"\n', encoding="utf-8")
+        env["CODEX_HOME"] = str(home)
+        argv = [*binary, "login", *(["--device-auth"] if device_auth else [])]
+        try:
+            code = subprocess.run(argv, env=env, check=False).returncode
+        except KeyboardInterrupt:
+            raise SwitchError("Codex sign-in cancelled; nothing was saved") from None
+        if code != 0:
+            raise SwitchError(
+                f"Codex sign-in did not finish (codex login exited {code}); nothing was saved")
+        source = home / "auth.json"
+
+        def read_source() -> dict[str, Any]:
+            auth = self._read_json(source)
+            if auth is None or not self._identity_from_auth(auth)[0]:
+                raise ConfigError(f"Codex sign-in left no usable login in {home}")
+            return auth
+
+        try:
+            self._save_login(read_source, slot, False, from_live=False)
+        except ClaudeSwitchError as exc:
+            raise SwitchError(
+                f"{str(exc).rstrip('.')}. The new sign-in is kept in {home}; "
+                f"once the cause is fixed, save it with: CODEX_HOME={home} cswap codex add"
+            ) from exc
+        print(f"The sign-in's private Codex home is kept at {home}; delete it when you like.")
+        print(_codex_restart_hint())
+
+    def _save_login(
+        self,
+        read_source: Callable[[], dict[str, Any]],
+        slot: int | None,
+        assume_yes: bool,
+        *,
+        from_live: bool,
+    ) -> None:
+        """Save the login ``read_source`` returns into its slot.
+
+        ``from_live`` means the source is the live home itself (``add``); it
+        then becomes the active account. A login from elsewhere (``login``)
+        leaves the active account as it is, unless it is that account's own,
+        whose live login it then replaces before its slot.
+        """
+        live_auth = read_source()
         email, account_id, mode = self._identity_from_auth(live_auth)
         plan_type = _plan_type_from_auth(live_auth)
         with FileLock(self.lock_file), FileLock(self.provider_dir / ".usage.lock"):
             self._setup_directories()
-            if self._read_live_auth() != live_auth:
+            if read_source() != live_auth:
                 raise SwitchError("Codex login changed; retry")
             data = self._read_sequence()
             # Only the very same login may claim an occupied slot. A different
@@ -534,6 +611,14 @@ class CodexAccountSwitcher:
             if not number.isdigit() or int(number) < 1:
                 raise ValidationError("Codex account slot must be a positive integer")
             occupant = data["accounts"].get(number)
+            renews_live = False
+            if not from_live:
+                # Only the same login as the live one renews it; a different
+                # account put into the live slot with --slot leaves it alone.
+                original = self._read_switch_auth()
+                renews_live = (original is not None
+                               and self._current_account_for_auth(original, data) == number
+                               and self._identity_from_auth(original)[:2] == (email, account_id))
             from claude_swap.codex_session import (
                 _ordinary, _sharing_exists, default_write_decision, extract_identity,
                 load_document, load_record, replace_session_credentials, slot_home,
@@ -542,6 +627,10 @@ class CodexAccountSwitcher:
             for guarded in dict.fromkeys([n for n in (existing, number) if n in data["accounts"]]):
                 self._guard_session_slot(guarded)
             home = slot_home(self, number) if occupant else None
+            if renews_live and home is not None and _sharing_exists(home):
+                raise SwitchError(
+                    f"Codex Account {number} is the active login and has a 'cswap codex run' "
+                    "session home; switch to another account first, then retry")
             sessions = self.backup_dir / "codex" / "sessions"
             retained = ([path for path in sessions.iterdir() if path.name.startswith(f"{number}-")]
                         if _ordinary(sessions, directory=True) else [])
@@ -573,7 +662,7 @@ class CodexAccountSwitcher:
                 if decision == "skip":
                     print("The saved Codex login is already current")
                     return
-                if self._read_live_auth() != live_auth:
+                if read_source() != live_auth:
                     raise SwitchError("Codex login changed; retry")
                 remove_usage_locked(self.provider_dir, number)
                 replace_session_credentials(self, number, live_auth, "replacement")
@@ -583,8 +672,15 @@ class CodexAccountSwitcher:
                     if answer not in ("y", "yes"):
                         print("Cancelled")
                         return
-                if self._read_live_auth() != live_auth:
+                if read_source() != live_auth:
                     raise SwitchError("Codex login changed; retry")
+                if renews_live:
+                    # The live home first: should the slot's write then fail,
+                    # the next switch away still saves the new login from it.
+                    if (self._read_switch_auth(recheck=True) != original
+                            or self._current_account_for_auth(original, data) != number):
+                        raise SwitchError("Codex login changed; retry")
+                    self._write_json(self.auth_file, live_auth)
                 remove_usage_locked(self.provider_dir, number)
                 self._write_json(self._credential_path(number), live_auth)
             data["accounts"][number] = {
@@ -595,10 +691,13 @@ class CodexAccountSwitcher:
                 "added": _timestamp(),
                 "usageGeneration": uuid.uuid4().hex,
             }
-            data["activeAccountNumber"] = int(number)
+            if from_live or renews_live:
+                data["activeAccountNumber"] = int(number)
             self._write_sequence(data)
             self._usage_cache.pop(number, None)
         print(f"Added Codex Account {number}: {email}")
+        if renews_live:
+            print(f"Codex Account {number} is the active account: its live login was renewed too.")
 
     def remove_account(self, identifier: str, assume_yes: bool = False) -> None:
         with FileLock(self.lock_file), FileLock(self.provider_dir / ".usage.lock"):

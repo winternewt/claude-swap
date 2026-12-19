@@ -2024,9 +2024,10 @@ def _codex_command(argv: list[str]) -> None:
     parser = parser_type(
         prog=f"{_prog_name()} codex",
         description=(
-            "Manage file-backed Codex CLI accounts. 'cswap codex add' saves the "
-            "current login. Plain 'codex login' revokes the active login: sign in "
-            "to further accounts as docs/codex.md shows."
+            "Manage file-backed Codex CLI accounts. 'cswap codex login' signs in to "
+            "an account, new or renewed, and saves it; 'cswap codex add' saves the "
+            "current login. Plain 'codex login' revokes the active login: use "
+            "'cswap codex login' instead."
         ),
     )
     parser.add_argument("--debug", action="store_true", help="Enable debug logging")
@@ -2057,6 +2058,18 @@ def _codex_command(argv: list[str]) -> None:
     redeem.add_argument("--json", action="store_true")
     add = subcommands.add_parser("add", help="Save the current Codex login")
     add.add_argument("--slot", type=int, metavar="N")
+    login = subcommands.add_parser(
+        "login",
+        help="Sign in to a Codex account, new or renewed, and save it",
+        description=(
+            "Run 'codex login' in a private Codex home of its own, so the active "
+            "login is never revoked, then save the account as 'add' would. "
+            "Renewing the active account replaces its live login too."
+        ),
+    )
+    login.add_argument("--slot", type=int, metavar="N")
+    login.add_argument("--device-auth", action="store_true",
+                       help="Sign in with a device code (for a machine without a browser)")
     switch = subcommands.add_parser("switch", help="Switch to the next or named Codex account")
     switch.add_argument("account", nargs="?", metavar="NUM|EMAIL")
     switch.add_argument("--json", action="store_true")
@@ -2129,6 +2142,8 @@ def _codex_command(argv: list[str]) -> None:
             switcher.redeem_reset(args.account, assume_yes=args.yes, json_output=args.json)
         elif args.action == "add":
             switcher.add_account(slot=args.slot)
+        elif args.action == "login":
+            switcher.login_account(slot=args.slot, device_auth=args.device_auth)
         elif args.action == "remove":
             switcher.remove_account(args.account, assume_yes=args.yes)
         elif args.action == "auto":
