@@ -117,11 +117,9 @@ State as of 2026-12-14 (kit pin v0.1.381, the watcher moving each release; trust
   kit is also installed at user scope (the machine pin), and the client refuses a project-scope add whose ref differs
   from it. A move works once the machine pin has moved to the same release first, as v0.1.342 did (the watcher moved
   it itself, 2026-12-07); v0.1.341 was skipped. v0.1.344 failed so (2026-12-07): the watcher now retries a failed move at each poll, said once. The machine pin moves only at the kit's daily Claude batch (05:05 CET, the lead 2026-12-07), so a release waits for it; the kit's L361 (no user-scope entry) ends the wait once released.
-- **/data is failing** (2026-12-08, october-mx D22): one corrupt git object here, repaired from GitHub. The move to a new
-  SSD announced for 2026-12-11 had not changed this clone's path by 2026-12-12 (still the NTFS disk; fsck clean,
-  core.fileMode false); keep everything pushed.
-  The disk dropped 2026-12-09 16:48 and came back 12-10 after chkdsk; this clone came through whole (fsck clean,
-  config and remotes intact, `audited` = b95ec02 here and on origin). A file rewritten by rename on /data may be lost.
+- **The clone lives at /sources/claude-swap** (ext4, the root disk) since 2026-12-22 (october-mx D33, RM5), moved off the
+  failing NTFS /data; the old path is a symlink. After the move the disk modes were set back to git's index (17 files
+  NTFS had made 755) and `core.fileMode` is `true` again: a new script needs only `chmod +x`.
 - **The account-dialog stop** (upstream #637, #680, #681): 1.6.0's `cswap config set claude.disableAccountDialog true`
   writes `CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG=1` into `~/.claude/settings.json`'s `env` (re-serializing that file, which
   the kit also writes). Told to the person as theirs to run; not run by this seat.
