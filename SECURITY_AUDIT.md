@@ -1384,19 +1384,98 @@ byte (sha256
 `b378af30a651a3579ccf6cfe25b1fd41feb68c6fc5867fe93cf72c39673c6793`).
 **Verdict: clean.**
 
+### Also audited: `1.8.0`, the fork merge `5f716a4`, and the fork's own commit `970b504` (2026-12-24)
+
+Read on 2026-12-24 by the `downstream` seat, the person present, and
+**adopted on the read**: no host is contacted that was not before, no new
+dependency or persistence, and the only new process calls on Linux are more
+`ps` reads; the published artifacts equal the tag. `v1.7.0 → v1.8.0` is 21
+upstream commits, 14 files under `src/`, none new; `pyproject.toml` and
+`uv.lock` change the version only. The whole `src/` delta (1211 diff lines)
+was read.
+
+The gate stopped on two red flags, both read:
+
+- **`claude.ai` in `desktop.py`**: the same download-link literal flagged
+  since 1.5.0; `desktop.py` is unchanged. Desk #606 is still open.
+- **One added line on `subprocess`**: `process_detection._ps` now also
+  catches `ValueError` (output that does not decode) beside its existing
+  `OSError`/`TimeoutExpired` guard. The removed lines are macOS's
+  `sfltool dumpbtm` call, dropped.
+
+Read in full, the Linux-affecting changes:
+
+- **`process_detection.py`, `session_hosts`**: for a message that names
+  live sessions, `ps -ww -o tty,ppid -p PID` per session and `ps -o args`
+  of its parent, within a 2-second budget, through the existing `_ps`
+  (`spawn.run`, argv fixed, `LC_ALL=C`). The parent's arguments are only
+  tested for `claude remote-control`, never printed or logged.
+- **`printer.describe_session`**: those messages now name each session's
+  PID, title, directory, status and terminal; titles are kept out of the
+  log file (`switcher.py`, `menubar.py` log the first line only).
+- **`claude_locks.py`**: a dead lock directory that is not empty is renamed
+  to `<name>.set-aside-<ns>` instead of blocking every switch, after a
+  second staleness check; nothing is deleted.
+- **`locking.py`**: a lock that cannot be taken for a reason other than
+  another holder raises `LockError` at once instead of being retried.
+- **`oauth.py`, `switcher.py`**: a refresh that failed for lack of network is
+  marked `network`, not a dead token; `extra_usage` with a null utilization
+  is computed from used and limit.
+- **`session.py`**: `cswap run` stops on an `invalid_grant` login instead of
+  seeding the session profile with it.
+- **`autoswitch.py`**: live `cswap run` sessions are checked again under the
+  state lock before a switch.
+- **`cli.py`, `signin.py`, `tui/__init__.py`**: `cswap remove --yes`,
+  `--no-mouse`, and a sign-in-in-progress message that prints an `lsof`
+  line for the person to run (cswap does not run it).
+
+macOS only, read and accepted (desk #226): `launch_agent.py` no longer runs
+`sfltool dumpbtm`, which asked for an administrator password.
+
+**Published `1.8.0` == its tag.** `redflag.sh 1.8.0 --baseline 1.7.0 --repo .
+--git-ref v1.8.0`: the PyPI SHA256s verify, all 51 package files match the
+tag, the wheel and sdist ship identical code.
+
+| Release | Artifact | SHA256 |
+|---|---|---|
+| `1.8.0` | wheel | `c956e739772104b158288b16517090eef0b8cea931172f3d69e136090f6dd2f4` |
+| `1.8.0` | sdist | `b9fb71a5755d48370dae3a164aeb898e81f6d3cb091ca5563814c0cc185a226f` |
+
+**Fork merge `5f716a4`** (`git merge --no-ff v1.8.0`). One conflict,
+`tui/__init__.py`: the fork's usage socket (`serving`) kept around
+upstream's `app.run(mouse=mouse)`. The fork's `src/`, `pyproject.toml` and
+`uv.lock` patch on top of upstream is line for line the one `651d210`
+carried (6882 `+`/`-` lines each side), save that one `app.run` line.
+
+**The fork's own `970b504`** (the person's decision, `docs/DECISIONS.md`
+D3): `f` in the TUI's auto-switch view adds Fable to `autoswitch.model` or
+takes it out, through `settings.set_setting`/`unset_setting` (the file
+`cswap config set` writes), and restarts the view's engine in the same mode.
+60 lines added in `tui/autoview.py`, read in full; no new host, request,
+process or file.
+
+Tests on Python 3.14, `nice -n 18 uv run pytest -q -n 4`: at `5f716a4`
+6813 passed, 23 skipped, one failure in `test_tui.py`'s single-flight
+timing that passed alone; at `970b504` 6817 passed, 23 skipped; 3 new
+(`test_f_`), one seen to fail with the engine restart taken out. A wheel
+built from `git archive 970b504` with `uv build` holds `src/claude_swap/`
+byte for byte (sha256
+`077923e0b2262e99d65d05217b164acf71b8007973c900014c4ae36b2949444c`).
+**Verdict: clean.**
+
 ### To run exactly the audited version
 
 ```bash
-uv tool install 'claude-swap==1.7.0'       # current stable — verified clean
+uv tool install 'claude-swap==1.8.0'       # current stable — verified clean
 # or the audited fork commit (pin the full sha; a branch name moves):
-uv tool install --force --reinstall 'claude-swap @ git+https://github.com/winternewt/claude-swap.git@651d21026be4202870770b17b8200e9928d77094'
+uv tool install --force --reinstall 'claude-swap @ git+https://github.com/winternewt/claude-swap.git@970b504c5fd691230987e7622c54a214245cb89d'
 # or follow the fork's audited tag (what `cswap upgrade` runs):
 uv tool install --force --reinstall 'claude-swap @ git+https://github.com/winternewt/claude-swap.git@audited'
 ```
 
-Any commit after `651d210` that touches `src/` or `pyproject.toml` is
+Any commit after `970b504` that touches `src/` or `pyproject.toml` is
 **unaudited**. The `audited` tag points at the commit that records this
-sentence. Its code is `651d210`'s: the commits after it touch only this file,
+sentence. Its code is `970b504`'s: the commits after it touch only this file,
 `scripts/`, `tests/` and `docs/`.
 
 **Marker history** (the old commit is recorded here before each move, as the
@@ -1420,7 +1499,8 @@ seat's grant requires):
 | 2026-12-14 | `3cf84e3` | `6cafd0c` | `1c9d179` |
 | 2026-12-16 | `6cafd0c` | `6692e92` | `74008d8` |
 | 2026-12-19 | `6692e92` | `9fdf438` | `25853dd` |
-| 2026-12-24 | `9fdf438` | the commit adding this row | `651d210` |
+| 2026-12-24 | `9fdf438` | `ae88c80` | `651d210` |
+| 2026-12-24 | `ae88c80` | the commit adding this row | `970b504` |
 
 ---
 
