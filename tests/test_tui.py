@@ -928,7 +928,10 @@ class TestDashboard:
             await pilot.press("down", "down", "down", "enter")
             await pilot.pause()
             ids = [item.action_id for item in menu.query(MenuItem)]
-            assert ids == ["add-signin", "add-login", "add-token", "add-codex", "back"]
+            assert ids == [
+                "add-signin", "add-login", "add-token",
+                "add-codex-signin", "add-codex", "back",
+            ]
             await pilot.press("escape")
             await pilot.pause()
             ids = [item.action_id for item in menu.query(MenuItem)]

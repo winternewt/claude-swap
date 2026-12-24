@@ -24,6 +24,8 @@ cswap codex login
 
 It runs `codex login` in a private Codex home of its own (under `<backup>/codex/logins/`), then saves the account as `cswap codex add` would: a new account gets the next slot, a known one has its saved login replaced. The active login is never touched, so `cswap codex switch N` selects the new account. Renewing the account that is active now replaces its live login too, and Codex must be restarted. `--slot N` picks the slot; `--device-auth` signs in with a device code on a machine without a browser. The private home keeps a copy of the login, and its path is printed: treat it as a secret and delete it when you like. If the save fails, the sign-in stays there, and the error names the `cswap codex add` line that saves it.
 
+The dashboard runs the same sign-in: in `cswap`, **Add account… › Sign in to another Codex account…**, or `l` on the Codex accounts screen (`cswap codex watch`). The dashboard steps aside while `codex login` runs in the terminal, then shows what was saved.
+
 **Never plain `codex login` with cswap.** Before it opens the browser it logs out of the login in `CODEX_HOME`, and that logout cancels the tokens at OpenAI (read in Codex 0.177.4 and 0.178.0). The copy `cswap` saved holds the same tokens, so that account stops working too, while a Codex that is already running may seem fine until it next reads the file. Without this command, sign in inside an empty `CODEX_HOME`:
 
 ```bash

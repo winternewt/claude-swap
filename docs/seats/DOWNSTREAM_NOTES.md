@@ -108,6 +108,8 @@ State as of 2026-12-14 (kit pin v0.1.381, the watcher moving each release; trust
   as 25853dd (`docs/DECISIONS.md` D1, this repo's first ledger entry), audited in 9fdf438, `audited` moved
   `6692e92` -> `9fdf438`, installed. A real sign-in through it has not been run yet; the next one the person makes
   is its first. Each upstream adoption must keep `_save_login`, `login_account` and their tests in `codex.py`.
+  The TUI runs it too (D2, 2026-12-24): each adoption must also keep `action_signin` and `_on_signin_confirm` in
+  `tui/codex_watch.py`, the `add-codex-signin` entry in `tui/dashboard.py`, and their tests in `tests/test_codex_watch.py`.
 - **Desk [#577](https://github.com/fogbank-isles/desk/issues/577) withdrawn, decided elsewhere** (2026-12-06): the person,
   "until kit is public, you move it no questions asked ... Should've been kit defect, grant request, not my item".
   The kit is trusted while private (2446567, handed by agents-kit/builder): on the watcher's line, `kittrack.py move
