@@ -1358,19 +1358,45 @@ run. A wheel built from `git archive 25853dd` with `uv build` holds
 `94a99770e3818c84a4db99fc2badb5bc949a7b87af062fccbba59da5c0355428`).
 **Verdict: clean.**
 
+### Also audited: the fork's own commit `651d210` (2026-12-24)
+
+TUI only: a Codex sign-in in the dashboard (the person's decision,
+`docs/DECISIONS.md` D2). Delta since `25853dd` over `src/`, `pyproject.toml`
+and `uv.lock`: `tui/codex_watch.py` and `tui/dashboard.py`, 51 lines added,
+4 removed, read in full. No new host, request, subprocess, file write or
+dependency.
+
+- **What it runs:** `CodexAccountSwitcher.login_account`, `cswap codex login`'s
+  sign-in audited under `25853dd`, unchanged, reached from a new menu entry and
+  the key `l`, each behind a confirmation.
+- **The terminal:** handed over with Textual's `suspend()` while it runs, as the
+  dashboard's Claude sign-in does; `run_action` swaps only Python's
+  `sys.stdin`/`stdout`/`stderr`, so `codex login` keeps the real terminal.
+  Where suspending is not supported nothing runs and a notice names the command.
+- **Output:** shown whole in the dashboard. It may name the private sign-in
+  home's path, which `cswap codex login` already prints; no token is printed.
+
+Tests: 6708 passed, 23 skipped, 1 failed (`test_codex_binary.py`'s synthetic
+probe under the parallel run's load; its file alone, 72 passed); 4 new (sign-in,
+cancel, failed save, no suspend). A real sign-in was not run. A wheel built
+from `git archive 651d210` with `uv build` holds `src/claude_swap/` byte for
+byte (sha256
+`b378af30a651a3579ccf6cfe25b1fd41feb68c6fc5867fe93cf72c39673c6793`).
+**Verdict: clean.**
+
 ### To run exactly the audited version
 
 ```bash
 uv tool install 'claude-swap==1.7.0'       # current stable — verified clean
 # or the audited fork commit (pin the full sha; a branch name moves):
-uv tool install --force --reinstall 'claude-swap @ git+https://github.com/winternewt/claude-swap.git@25853ddbf4315bfb02a7a2bc3e9c9deec6082def'
+uv tool install --force --reinstall 'claude-swap @ git+https://github.com/winternewt/claude-swap.git@651d21026be4202870770b17b8200e9928d77094'
 # or follow the fork's audited tag (what `cswap upgrade` runs):
 uv tool install --force --reinstall 'claude-swap @ git+https://github.com/winternewt/claude-swap.git@audited'
 ```
 
-Any commit after `25853dd` that touches `src/` or `pyproject.toml` is
+Any commit after `651d210` that touches `src/` or `pyproject.toml` is
 **unaudited**. The `audited` tag points at the commit that records this
-sentence. Its code is `25853dd`'s: the commits after it touch only this file,
+sentence. Its code is `651d210`'s: the commits after it touch only this file,
 `scripts/`, `tests/` and `docs/`.
 
 **Marker history** (the old commit is recorded here before each move, as the
@@ -1393,7 +1419,8 @@ seat's grant requires):
 | 2026-12-12 | `b95ec02` | `3cf84e3` | `9021c25` |
 | 2026-12-14 | `3cf84e3` | `6cafd0c` | `1c9d179` |
 | 2026-12-16 | `6cafd0c` | `6692e92` | `74008d8` |
-| 2026-12-19 | `6692e92` | the commit adding this row | `25853dd` |
+| 2026-12-19 | `6692e92` | `9fdf438` | `25853dd` |
+| 2026-12-24 | `9fdf438` | the commit adding this row | `651d210` |
 
 ---
 
