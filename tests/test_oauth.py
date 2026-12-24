@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import contextlib
+import errno
 import hashlib
 import json
 import logging
 import os
+import socket
 import ssl
 import urllib.error
 from datetime import datetime, timezone
@@ -621,6 +623,53 @@ class TestFetchUsage:
         assert result["seven_day"]["pct"] == 61.0
         assert "spend" not in result
 
+    def test_extra_usage_null_utilization_is_worked_out(self):
+        """A set limit with utilization null (nothing spent yet) still gives a spend entry."""
+        result = self._fetch_with_response({
+            "five_hour": None,
+            "seven_day": None,
+            "extra_usage": {
+                "is_enabled": True,
+                "used_credits": 0.0,
+                "monthly_limit": 7500,
+                "utilization": None,
+                "currency": "USD",
+            },
+        })
+        assert result is not None
+        assert result["spend"]["used"] == 0.0
+        assert result["spend"]["limit"] == 75.0
+        assert result["spend"]["pct"] == 0.0
+        assert result["spend"]["currency"] == "USD"
+
+    def test_extra_usage_null_utilization_uses_used_over_limit(self):
+        """The worked-out percentage is used credits over the monthly limit."""
+        result = self._fetch_with_response({
+            "extra_usage": {
+                "is_enabled": True,
+                "used_credits": 1500,
+                "monthly_limit": 7500,
+                "utilization": None,
+            },
+        })
+        assert result is not None
+        assert result["spend"]["pct"] == 20.0
+
+    def test_extra_usage_null_utilization_zero_limit_has_no_spend(self):
+        """A zero limit gives no percentage to work out, so the spend entry is left out."""
+        result = self._fetch_with_response({
+            "five_hour": {"utilization": 22.0, "resets_at": None},
+            "extra_usage": {
+                "is_enabled": True,
+                "used_credits": 0.0,
+                "monthly_limit": 0,
+                "utilization": None,
+            },
+        })
+        assert result is not None
+        assert result["five_hour"]["pct"] == 22.0
+        assert "spend" not in result
+
     def test_extra_usage_partial_keeps_other_rows(self):
         """A null in used_credits leaves the rest of the response untouched."""
         result = self._fetch_with_response({
@@ -817,6 +866,30 @@ class TestTryRefreshOAuthCredentials:
         ):
             outcome = oauth.try_refresh_oauth_credentials(self._make_credentials())
         assert outcome.error == "transient"
+
+    @pytest.mark.parametrize(
+        "failure, not_sent",
+        [
+            (urllib.error.URLError("dns"), True),
+            (urllib.error.URLError(socket.gaierror()), True),
+            (urllib.error.URLError(ConnectionRefusedError()), True),
+            (urllib.error.URLError(ssl.SSLCertVerificationError()), False),
+            (urllib.error.URLError(TimeoutError()), False),
+            (urllib.error.URLError(socket.timeout()), False),
+            (urllib.error.URLError(OSError(errno.ENETUNREACH, "x")), True),
+            (urllib.error.URLError(OSError(errno.EHOSTUNREACH, "x")), True),
+            (urllib.error.URLError(OSError(errno.ENETDOWN, "x")), True),
+            (urllib.error.URLError(OSError(errno.EADDRNOTAVAIL, "x")), True),
+            (TimeoutError("timed out"), False),
+        ],
+    )
+    def test_a_network_layer_failure_is_marked_offline(
+        self, failure, not_sent
+    ):
+        with patch("claude_swap.oauth.urllib.request.urlopen", side_effect=failure):
+            outcome = oauth.try_refresh_oauth_credentials(self._make_credentials())
+        assert outcome.error == "transient"
+        assert outcome.offline is not_sent
 
     def test_no_reply_is_logged_with_the_generation(self, caplog):
         """A refresh that got no reply may still have been consumed server-side,

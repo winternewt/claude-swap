@@ -353,6 +353,10 @@ class RefreshOutcome:
     # tell the user what to do next must not promise a stash that never
     # happened.
     stashed: bool = False
+    # A ``transient`` that is a network-layer failure with no HTTP answer, so
+    # it says nothing about the token. The same rule as the usage path's
+    # ``"network"`` kind: a timeout or a TLS refusal is not marked.
+    offline: bool = False
 
 
 def try_refresh_oauth_credentials(
@@ -463,10 +467,12 @@ def try_refresh_oauth_credentials(
         # reading the reply arrives unwrapped, below.
         reason = e.reason
         what = "URLError" if isinstance(reason, str) else type(reason).__name__
+        offline = _classify_usage_error(e)[0] == "network"
         if isinstance(reason, (str, *_NEVER_SENT)):
             # Nothing reached the server, so no grant can have been spent.
             # The ordinary offline case; it stays quiet.
             _logger.debug("OAuth refresh not sent: %s", what)
+            return RefreshOutcome(None, "transient", offline=offline)
         else:
             # A timeout or a reset here can be the connect or the write, and
             # the exception does not say which. INFO, because the default log
@@ -477,7 +483,7 @@ def try_refresh_oauth_credentials(
                 credential_fingerprint(credentials)[:19],
                 what,
             )
-        return RefreshOutcome(None, "transient")
+        return RefreshOutcome(None, "transient", offline=offline)
     except Exception as e:
         # The request went out and no usable reply came back: a timeout or
         # reset while waiting, or a reply that could not be read. The type
@@ -1327,14 +1333,19 @@ def build_usage_result(data: dict) -> dict | None:
     eu = data.get("extra_usage")
     if eu and eu.get("is_enabled"):
         # Claude Code returns nullable used_credits, monthly_limit, and utilization
-        # (monthly_limit=None = unlimited). All three are needed to render the spend
-        # line, so when any is null skip just the spend entry; five_hour/seven_day
-        # go through unchanged.
+        # (monthly_limit=None = unlimited). Used and limit are both needed to render
+        # the spend line, so when either is null skip just the spend entry;
+        # five_hour/seven_day go through unchanged. /api/oauth/usage sends
+        # utilization null beside a set limit when nothing is spent yet
+        # (used_credits 0.0, monthly_limit 7500, seen 2026-12-07), so a null
+        # utilization is worked out from the other two.
         used_credits = eu.get("used_credits")
         monthly_limit = eu.get("monthly_limit")
         utilization = eu.get("utilization")
-        if used_credits is not None and monthly_limit is not None and utilization is not None:
+        if used_credits is not None and monthly_limit is not None:
             try:
+                if utilization is None:
+                    utilization = float(used_credits) / float(monthly_limit) * 100
                 spend_entry: dict = {
                     "used": float(used_credits) / 100,
                     "limit": float(monthly_limit) / 100,
@@ -1345,7 +1356,7 @@ def build_usage_result(data: dict) -> dict | None:
                     spend_entry["resets_at"] = eu["resets_at"]
                     spend_entry["countdown"], spend_entry["clock"] = format_reset(eu["resets_at"])
                 result["spend"] = spend_entry
-            except (TypeError, ValueError) as e:
+            except (TypeError, ValueError, ZeroDivisionError) as e:
                 _logger.debug("extra_usage parse failed: %r", e)
 
     # Per-model weekly limits live in the newer ``limits`` array as
