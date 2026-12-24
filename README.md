@@ -228,6 +228,8 @@ Run `cswap` on its own (or `cswap tui`) for the full-screen dashboard: live usag
 
 <img src="assets/tui-watch.png" width="760" alt="cswap watch — live 5h/7d usage bars for every account, with reset times and the active account marked">
 
+In the auto-switch view (`g`), `f` turns **Consider Fable** on or off: with it on, the switcher leaves an account whose Fable weekly limit is spent and never switches to one. It saves `autoswitch.model` (`Fable` added or taken out, other models kept), so `cswap auto` and the menu bar follow it from their next start. An account whose Fable usage is not known yet is not switched to.
+
 ### Refresh expired tokens
 
 If an account's login expires or its refresh token dies (auto-switch quarantines and reports such an account), sign it in again:

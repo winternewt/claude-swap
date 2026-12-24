@@ -32,7 +32,13 @@ from claude_swap.autoswitch import (
 )
 from claude_swap.lines import binding_window
 from claude_swap.models import AccountSnapshot, AccountsSnapshot
-from claude_swap.settings import SETTING_SPECS, load_settings, parse_model_names
+from claude_swap.settings import (
+    SETTING_SPECS,
+    load_settings,
+    parse_model_names,
+    set_setting,
+    unset_setting,
+)
 from claude_swap.tui import data
 from claude_swap.tui.modals import ConfirmModal
 from claude_swap.tui.theme import Palette
@@ -67,6 +73,7 @@ class AutoScreen(Screen):
     BINDINGS = [
         Binding("l", "toggle_live", "Go live / dry-run"),
         Binding("t", "adjust_threshold", "Threshold"),
+        Binding("f", "toggle_fable", "Consider Fable"),
         Binding("left", "threshold_step(-1)", "-1%"),
         Binding("right", "threshold_step(1)", "+1%"),
         Binding("enter", "adjust_done", "Done"),
@@ -183,6 +190,55 @@ class AutoScreen(Screen):
             )
         )
 
+    # -- per-model (Fable) switching -------------------------------------------
+
+    def _fable_considered(self) -> bool:
+        """Whether ``autoswitch.model`` folds Fable's weekly limit into the
+        binding window: named, or covered by ``all``."""
+        names = {n.lower() for n in parse_model_names(self._settings.model)}
+        return "fable" in names or "all" in names
+
+    def action_toggle_fable(self) -> None:
+        """Consider Fable's weekly limit, or stop considering it.
+
+        Written to ``autoswitch.model``, unlike the session threshold: it is
+        the same switch ``cswap config set autoswitch.model Fable`` sets, so
+        ``cswap auto`` and the menu bar follow it from their next start. Other
+        models named there are kept. With Fable considered, the engine leaves
+        an account whose Fable limit is spent and never switches to one: an
+        account whose Fable headroom is unknown is no target either.
+        """
+        names = list(parse_model_names(self._settings.model))
+        if self._fable_considered():
+            names = [n for n in names if n.lower() not in ("fable", "all")]
+        else:
+            names.append("Fable")
+        value = ",".join(names) or None
+        backup_dir = self.app.switcher.backup_dir
+        try:
+            if value is None:
+                unset_setting(backup_dir, "autoswitch.model")
+            else:
+                set_setting(backup_dir, "autoswitch.model", value)
+        except Exception as exc:
+            self.notify(f"Could not save autoswitch.model: {exc}", severity="error")
+            return
+        self._settings = replace(self._settings, model=value)
+        self._update_summary()
+        self._on_snapshot(self.app.snapshot)
+        self.query_one("#event-log", RichLog).write(
+            Text(
+                "— Fable's weekly limit "
+                + ("now counts for switching" if value and self._fable_considered()
+                   else "no longer counts for switching")
+                + f" (autoswitch.model = {value or 'unset'}) —",
+                style=Palette.from_theme(self.app.current_theme).muted,
+            )
+        )
+        if self._engine is not None:
+            # The engine reads the model list once, at construction.
+            self._restart_engine(dry_run=self._engine.dry_run)
+
     def _set_threshold(self, value: float) -> None:
         if value == self._settings.threshold:
             return
@@ -211,6 +267,9 @@ class AutoScreen(Screen):
             text.append(
                 f" · weekly {pct_label(self._settings.weekly_threshold)}%"
             )
+        text.append(
+            " · Fable considered" if self._fable_considered() else " · Fable ignored"
+        )
         text.append(f" · poll every {self._settings.interval_seconds:.0f}s")
         if self._adjusting:
             text.append("   ← → adjust · enter done", style=palette.muted)

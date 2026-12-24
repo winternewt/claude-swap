@@ -110,6 +110,8 @@ State as of 2026-12-14 (kit pin v0.1.381, the watcher moving each release; trust
   is its first. Each upstream adoption must keep `_save_login`, `login_account` and their tests in `codex.py`.
   The TUI runs it too (D2, 2026-12-24): each adoption must also keep `action_signin` and `_on_signin_confirm` in
   `tui/codex_watch.py`, the `add-codex-signin` entry in `tui/dashboard.py`, and their tests in `tests/test_codex_watch.py`.
+  And the auto view's `f` (D3): `action_toggle_fable`, `_fable_considered` and the summary's Fable part in
+  `tui/autoview.py`, with `tests/test_tui.py`'s `test_f_` tests.
 - **Desk [#577](https://github.com/fogbank-isles/desk/issues/577) withdrawn, decided elsewhere** (2026-12-06): the person,
   "until kit is public, you move it no questions asked ... Should've been kit defect, grant request, not my item".
   The kit is trusted while private (2446567, handed by agents-kit/builder): on the watcher's line, `kittrack.py move

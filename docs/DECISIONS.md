@@ -29,3 +29,17 @@ person to plain `codex login` first, the step D1 exists to avoid.
 
 **Rejected:** a top-level menu entry of its own. It would duplicate the Add account submenu, where the Claude
 sign-in and the existing Codex entry already sit; the cost taken is one level of menu to reach it.
+
+## D3 — the auto-switch view gets a "Consider Fable" key (2026-12-24)
+
+**Decided:** `f` in the TUI's auto-switch view adds Fable to `autoswitch.model`, or takes it out, so the switcher
+never lands on an account whose Fable weekly limit is spent. The person, in the claude-swap/downstream session,
+2026-12-24, relaying Anton's complaint that the auto-switcher ignores Fable: "it needs switching option that
+considers fable quota and doesn't switch into 100% exhausted fable quota. So like a toggle for 'consider fable'".
+
+**Why:** the engine already folds `autoswitch.model` into every account's binding window (upstream's per-model
+switching), but the TUI offered no way to set it; it had to be `cswap config set autoswitch.model Fable`.
+
+**Rejected:** a session-only toggle, as the view's threshold adjustment is. It would be lost on leaving the view,
+and `cswap auto` or the menu bar would still ignore Fable; the cost taken is that the key writes the settings file
+every other auto-switcher reads.

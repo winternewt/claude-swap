@@ -1715,6 +1715,90 @@ class TestAutoScreen:
             assert app.threshold_pct == 90.0
             assert fake._poll_inputs_override is None
 
+    async def test_f_toggles_fable_into_the_saved_model_list(
+        self, tmp_path, fake_engine
+    ):
+        """f writes autoswitch.model, restarts the engine in the same mode
+        with it, and a second f takes Fable out again."""
+        import json as _json
+
+        from textual.widgets import Static
+
+        from claude_swap.settings import load_settings
+
+        fake = FakeSwitcher(
+            [make_account(1, active=True), make_account(2)], tmp_path
+        )
+        app = make_app(fake)
+        async with app.run_test(size=(120, 40)) as pilot:
+            await self._open(pilot)
+            screen = app.screen
+            summary = screen.query_one("#auto-summary", Static)
+            assert "Fable ignored" in summary.render().plain
+            await pilot.press("f")
+            await settle(pilot)
+            assert load_settings(tmp_path).model == "Fable"
+            assert len(fake_engine.instances) == 2
+            assert fake_engine.instances[0].stopped is True
+            assert fake_engine.instances[1].dry_run is True
+            assert fake_engine.instances[1].settings.model == "Fable"
+            assert "Fable considered" in summary.render().plain
+            await pilot.press("f")
+            await settle(pilot)
+            assert load_settings(tmp_path).model is None
+            raw = _json.loads((tmp_path / "settings.json").read_text())
+            assert "model" not in raw.get("autoswitch", {})
+            assert fake_engine.instances[2].settings.model is None
+            assert "Fable ignored" in summary.render().plain
+
+    async def test_f_keeps_other_models_and_the_live_mode(
+        self, tmp_path, fake_engine
+    ):
+        import json as _json
+
+        from claude_swap.settings import load_settings
+
+        (tmp_path / "settings.json").write_text(_json.dumps({
+            "schemaVersion": 1, "autoswitch": {"model": "Opus"},
+        }))
+        fake = FakeSwitcher(
+            [make_account(1, active=True), make_account(2)], tmp_path
+        )
+        app = make_app(fake)
+        async with app.run_test(size=(120, 40)) as pilot:
+            await self._open(pilot)
+            await pilot.press("l")
+            await pilot.pause()
+            await pilot.press("y")
+            await settle(pilot)
+            await pilot.press("f")
+            await settle(pilot)
+            assert load_settings(tmp_path).model == "Opus,Fable"
+            assert fake_engine.instances[-1].dry_run is False
+            await pilot.press("f")
+            await settle(pilot)
+            assert load_settings(tmp_path).model == "Opus"
+            assert fake_engine.instances[-1].dry_run is False
+
+    async def test_f_with_all_counts_as_considered(self, tmp_path, fake_engine):
+        import json as _json
+
+        from claude_swap.settings import load_settings
+
+        (tmp_path / "settings.json").write_text(_json.dumps({
+            "schemaVersion": 1, "autoswitch": {"model": "all"},
+        }))
+        fake = FakeSwitcher(
+            [make_account(1, active=True), make_account(2)], tmp_path
+        )
+        app = make_app(fake)
+        async with app.run_test(size=(120, 40)) as pilot:
+            await self._open(pilot)
+            assert app.screen._fable_considered() is True
+            await pilot.press("f")
+            await settle(pilot)
+            assert load_settings(tmp_path).model is None
+
     async def test_threshold_adjust_escape_exits_mode_not_screen(
         self, tmp_path, fake_engine
     ):
