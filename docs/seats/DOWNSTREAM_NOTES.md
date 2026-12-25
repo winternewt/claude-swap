@@ -88,6 +88,9 @@ State as of 2026-12-14 (kit pin v0.1.381, the watcher moving each release; trust
   added lines (the audit commit, the conflict resolutions).
 - Tests run as `nice -n 19 uv run pytest -q` on this machine (the guard accepts nice 15 to 19 since 2026-11-27, the kit runs 18; the person's CLAUDE.md still says 19): a user-wide hook refuses a test run without it (the
   machine's sysadmin seat, on the person's word, 2026-11-19).
+  Thread pools (2026-12-25, the person's standing corrections): each worker gets physical cores / workers / 2, at
+  least 1; this suite loads no pooled library (no polars, rayon, tokio or BLAS), so `-n 4` with nothing set already
+  complies; set `OMP_NUM_THREADS=1` and the like in front if one is ever added.
 - README's Installation section installs this fork at `audited` (32b4f78, 2026-11-17, for a second user of the fork);
   keep the fork's lines when an upstream merge conflicts there, and its `docs/` links relative.
 
