@@ -1463,19 +1463,39 @@ byte for byte (sha256
 `077923e0b2262e99d65d05217b164acf71b8007973c900014c4ae36b2949444c`).
 **Verdict: clean.**
 
+### Also audited: the fork's own commit `a0999d3` (2026-12-25)
+
+Read on 2026-12-25 by the `downstream` seat (the person's decision,
+`docs/DECISIONS.md` D4, desk #1004): the TUI's auto-switch view runs
+`CodexAutoSwitchEngine` beside `AutoSwitchEngine` where Codex accounts are
+saved, in the same dry-run or live mode. 190 lines in `tui/autoview.py`,
+read in full. The engine is the one `cswap codex auto` runs, unchanged; the
+view only starts and stops it on a worker thread. The probe for saved
+accounts is `CodexAccountSwitcher(initialize_storage=False).list_payload()`,
+which reads the account file and the cached usage and contacts nothing. No
+new host, request, process or file; the diff writes only to the view's log.
+
+Tests on Python 3.14, `nice -n 18 uv run pytest -q -n 4`: 6821 passed, 23
+skipped; 4 new (both engines in one mode and back, `c` for the session, no
+Codex account means no Codex engine, the session threshold reaching Codex).
+No live switch was run. A wheel built from `git archive a0999d3` with
+`uv build` holds `src/claude_swap/` byte for byte (sha256
+`1b8065cc5fadcbc8d0ef94f1155c4e324b03c88e7b545aa7fccd33485d0f885a`).
+**Verdict: clean.**
+
 ### To run exactly the audited version
 
 ```bash
 uv tool install 'claude-swap==1.8.0'       # current stable — verified clean
 # or the audited fork commit (pin the full sha; a branch name moves):
-uv tool install --force --reinstall 'claude-swap @ git+https://github.com/winternewt/claude-swap.git@970b504c5fd691230987e7622c54a214245cb89d'
+uv tool install --force --reinstall 'claude-swap @ git+https://github.com/winternewt/claude-swap.git@a0999d322becf43000aca41b2ffb89227d741e51'
 # or follow the fork's audited tag (what `cswap upgrade` runs):
 uv tool install --force --reinstall 'claude-swap @ git+https://github.com/winternewt/claude-swap.git@audited'
 ```
 
-Any commit after `970b504` that touches `src/` or `pyproject.toml` is
+Any commit after `a0999d3` that touches `src/` or `pyproject.toml` is
 **unaudited**. The `audited` tag points at the commit that records this
-sentence. Its code is `970b504`'s: the commits after it touch only this file,
+sentence. Its code is `a0999d3`'s: the commits after it touch only this file,
 `scripts/`, `tests/` and `docs/`.
 
 **Marker history** (the old commit is recorded here before each move, as the
@@ -1500,7 +1520,8 @@ seat's grant requires):
 | 2026-12-16 | `6cafd0c` | `6692e92` | `74008d8` |
 | 2026-12-19 | `6692e92` | `9fdf438` | `25853dd` |
 | 2026-12-24 | `9fdf438` | `ae88c80` | `651d210` |
-| 2026-12-24 | `ae88c80` | the commit adding this row | `970b504` |
+| 2026-12-24 | `ae88c80` | `a5e66bc` | `970b504` |
+| 2026-12-25 | `a5e66bc` | the commit adding this row | `a0999d3` |
 
 ---
 
