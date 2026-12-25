@@ -103,6 +103,13 @@ State as of 2026-12-14 (kit pin v0.1.381, the watcher moving each release; trust
 
 ## Open with the person
 
+- **Desk [#1324](https://github.com/fogbank-isles/desk/issues/1324), open** (2026-12-25, S4): install D5
+  (`336980b`, audited `235c188`) by `cswap upgrade` now or once the person is back. The person stopped the install
+  step mid-run; default, nothing installed. On their word: `cswap upgrade`, then check the installed
+  `autoswitch.py` has `best_rank_key`.
+- **Kit [#1943](https://github.com/winternewt/agent-seat-blueprints/issues/1943), filed** (2026-12-25): after a pin
+  move the punch-in's take may time out and leave the watchdog dark; a second `watchdog.py punch-in downstream`
+  brings it back (twice on 2026-12-25).
 - **Desk [#1004](https://github.com/fogbank-isles/desk/issues/1004) answered** (2026-12-25, relayed): build it,
   "combined with claude" (D4). Each upstream adoption must keep, in `tui/autoview.py`, `_open_codex`,
   `_find_codex`, `_start_codex`, `_restart_codex`, `action_toggle_codex`, the `codex-status` line and the Codex
