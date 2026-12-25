@@ -1483,19 +1483,43 @@ No live switch was run. A wheel built from `git archive a0999d3` with
 `1b8065cc5fadcbc8d0ef94f1155c4e324b03c88e7b545aa7fccd33485d0f885a`).
 **Verdict: clean.**
 
+### Also audited: the fork's own commit `336980b` (2026-12-25)
+
+Read on 2026-12-25 by the `downstream` seat (the person's decision,
+`docs/DECISIONS.md` D5): `best` ranks the accounts it may land on by the
+weekly quota left under each account's own weekly line per hour until its
+weekly reset, instead of by quota left. 130 lines added in `autoswitch.py`,
+`codex_autoswitch.py` and `tui/autoview.py`, read in full: two pure
+functions (`weekly_spend_rate`, `best_rank_key`) and the sort keys that call
+them. Divisions are guarded: the hours are floored at 5, a non-finite figure
+gives no pace. When the engine switches, what it reads and the landing gates
+are unchanged; only the order among accounts that already qualify moves. No
+new host, request, process or file.
+
+Tests on Python 3.14, `nice -n 18 uv run pytest -q -n 4`: 6829 passed, 23
+skipped. New: `TestBestWeeklyPace` (the person's 77%/3 h against 22%/6 d
+case, equal resets, an account over its lines, a sliver 30 s from its
+reset, room under a 95 weekly line, the pace at its edges), one Codex test
+and one TUI test. With the old key put back, the person's case fails. Six
+upstream tests that pinned the old order were changed, each saying why. A
+wheel built from `git archive 336980b` with `uv build` holds
+`src/claude_swap/` byte for byte (sha256
+`d352c7f6eed8776a2eba2232f0fa07791181001407c3e3023b9eef580686fea7`).
+**Verdict: clean.**
+
 ### To run exactly the audited version
 
 ```bash
 uv tool install 'claude-swap==1.8.0'       # current stable — verified clean
 # or the audited fork commit (pin the full sha; a branch name moves):
-uv tool install --force --reinstall 'claude-swap @ git+https://github.com/winternewt/claude-swap.git@a0999d322becf43000aca41b2ffb89227d741e51'
+uv tool install --force --reinstall 'claude-swap @ git+https://github.com/winternewt/claude-swap.git@336980b988c3f850fc756b25619263fd7654b9bf'
 # or follow the fork's audited tag (what `cswap upgrade` runs):
 uv tool install --force --reinstall 'claude-swap @ git+https://github.com/winternewt/claude-swap.git@audited'
 ```
 
-Any commit after `a0999d3` that touches `src/` or `pyproject.toml` is
+Any commit after `336980b` that touches `src/` or `pyproject.toml` is
 **unaudited**. The `audited` tag points at the commit that records this
-sentence. Its code is `a0999d3`'s: the commits after it touch only this file,
+sentence. Its code is `336980b`'s: the commits after it touch only this file,
 `scripts/`, `tests/` and `docs/`.
 
 **Marker history** (the old commit is recorded here before each move, as the
@@ -1521,7 +1545,8 @@ seat's grant requires):
 | 2026-12-19 | `6692e92` | `9fdf438` | `25853dd` |
 | 2026-12-24 | `9fdf438` | `ae88c80` | `651d210` |
 | 2026-12-24 | `ae88c80` | `a5e66bc` | `970b504` |
-| 2026-12-25 | `a5e66bc` | the commit adding this row | `a0999d3` |
+| 2026-12-25 | `a5e66bc` | `390fd63` | `a0999d3` |
+| 2026-12-25 | `390fd63` | the commit adding this row | `336980b` |
 
 ---
 
