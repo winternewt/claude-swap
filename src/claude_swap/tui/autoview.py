@@ -10,6 +10,10 @@ The active account's full card sits on top (same widget as the dashboard's
 panel, with the threshold tick); this screen adds the engine badge, the
 ranked switch candidates, and the decision log. While it is up, the app's
 snapshot poller runs store-only: the engine is the only fetcher.
+
+Where Codex accounts are saved, :class:`CodexAutoSwitchEngine` runs beside
+it in the same view and the same mode, so Claude and Codex switch together
+rather than one view at a time; ``c`` leaves Codex out for the session.
 """
 
 from __future__ import annotations
@@ -21,6 +25,7 @@ from rich.text import Text
 from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Horizontal, Vertical
+from textual import work
 from textual.screen import Screen
 from textual.widgets import Footer, RichLog, Static
 
@@ -30,6 +35,7 @@ from claude_swap.autoswitch import (
     AutoSwitchEvent,
     pct_label,
 )
+from claude_swap.codex_autoswitch import CodexAutoSwitchEngine
 from claude_swap.lines import binding_window
 from claude_swap.models import AccountSnapshot, AccountsSnapshot
 from claude_swap.settings import (
@@ -56,8 +62,18 @@ _EVENT_ROLES = {
 _QUIET_KINDS = {"poll", "no-switch", "sleep", "account-unquarantined"}
 
 
-def event_text(event: AutoSwitchEvent, *, palette: Palette = Palette.DARK) -> Text:
-    """Log line for one engine event, styled like the CLI's human renderer."""
+def _open_codex():
+    """The Codex account store, opened read-only: watching makes no directory."""
+    from claude_swap.codex import CodexAccountSwitcher
+
+    return CodexAccountSwitcher(initialize_storage=False)
+
+
+def event_text(
+    event: AutoSwitchEvent, *, palette: Palette = Palette.DARK, source: str = ""
+) -> Text:
+    """Log line for one engine event, styled like the CLI's human renderer;
+    ``source`` names the engine (``codex``) where two share the log."""
     role = _EVENT_ROLES.get(event.kind)
     if role is not None:
         style = getattr(palette, role)
@@ -65,6 +81,8 @@ def event_text(event: AutoSwitchEvent, *, palette: Palette = Palette.DARK) -> Te
         style = palette.muted if event.kind in _QUIET_KINDS else palette.foreground
     text = Text()
     text.append(f"{data.clock_stamp()}  ", style=palette.muted)
+    if source:
+        text.append(f"{source} · ", style=palette.muted)
     text.append(event.human(), style=style)
     return text
 
@@ -74,6 +92,7 @@ class AutoScreen(Screen):
         Binding("l", "toggle_live", "Go live / dry-run"),
         Binding("t", "adjust_threshold", "Threshold"),
         Binding("f", "toggle_fable", "Consider Fable"),
+        Binding("c", "toggle_codex", "Codex on/off"),
         Binding("left", "threshold_step(-1)", "-1%"),
         Binding("right", "threshold_step(1)", "+1%"),
         Binding("enter", "adjust_done", "Done"),
@@ -82,9 +101,15 @@ class AutoScreen(Screen):
 
     app: "CswapApp"
 
-    def __init__(self) -> None:
+    def __init__(self, codex_switcher=None) -> None:
         super().__init__()
         self._engine: AutoSwitchEngine | None = None
+        # Codex runs beside Claude once saved Codex accounts are found
+        # (``_codex_emails`` set); ``c`` leaves it out for this session only.
+        self._codex = codex_switcher
+        self._codex_engine: CodexAutoSwitchEngine | None = None
+        self._codex_emails: dict[str, str] | None = None
+        self._codex_wanted = True
         self._settings = None
         # Session-only threshold adjustment (t, then arrows). Never written
         # to settings.json — same memory-only precedent as the dry-run
@@ -102,6 +127,7 @@ class AutoScreen(Screen):
                 yield Static(" DRY-RUN ", id="mode-badge", classes="dry")
                 yield Static("", id="auto-summary")
             yield Static("", id="candidates")
+            yield Static("", id="codex-status")
         yield RichLog(id="event-log", highlight=False, markup=False, wrap=True)
         yield Footer()
 
@@ -122,11 +148,15 @@ class AutoScreen(Screen):
         self._update_summary()
         self.watch(self.app, "snapshot", self._on_snapshot)
         self.watch(self.app, "theme", self._on_theme_change)
+        self.query_one("#codex-status", Static).display = False
         self._start_engine(dry_run=True)
+        self._find_codex()
 
     def on_unmount(self) -> None:
         if self._engine is not None:
             self._engine.stop()
+        if self._codex_engine is not None:
+            self._codex_engine.stop()
         # A session threshold must not outlive the engine it steered: unpin
         # the poll planner and put the bar tick back on the file value.
         self.app.switcher.clear_poll_policy_inputs()
@@ -152,6 +182,8 @@ class AutoScreen(Screen):
     def check_action(self, action: str, parameters: tuple) -> bool | None:
         if action in ("threshold_step", "adjust_done") and not self._adjusting:
             return False  # hidden and inert until adjust mode is armed
+        if action == "toggle_codex" and self._codex_emails is None:
+            return False  # no Codex account saved: nothing to turn on
         return True
 
     def action_adjust_threshold(self) -> None:
@@ -245,6 +277,11 @@ class AutoScreen(Screen):
         self._settings = replace(self._settings, threshold=value)
         if self._engine is not None:
             self._engine.apply_threshold(value)
+        if self._codex_engine is not None:
+            # The Codex engine reads its settings at each tick.
+            self._codex_engine.settings = replace(
+                self._codex_engine.settings, threshold=value
+            )
         self.app.threshold_pct = value
         self.query_one("#auto-active-panel", AccountsPanel).refresh()
         self._update_summary()
@@ -322,11 +359,24 @@ class AutoScreen(Screen):
         if self._engine is None:
             return
         if self._engine.dry_run:
-            self.app.push_screen(
-                ConfirmModal(
+            if self._codex_engine is not None:
+                prompt = (
+                    "Go live? claude-swap will switch your active Claude account "
+                    "and your Codex account automatically when the threshold is "
+                    "reached; a running Codex session picks up the new account "
+                    "when it restarts.\n\n"
+                    "(Same behavior as running `cswap auto` and "
+                    "`cswap codex auto` in a terminal.)"
+                )
+            else:
+                prompt = (
                     "Go live? claude-swap will switch your active account "
                     "automatically when the threshold is reached.\n\n"
-                    "(Same behavior as running `cswap auto` in a terminal.)",
+                    "(Same behavior as running `cswap auto` in a terminal.)"
+                )
+            self.app.push_screen(
+                ConfirmModal(
+                    prompt,
                     title="Go live",
                     yes_label="Go live",
                 ),
@@ -334,15 +384,143 @@ class AutoScreen(Screen):
             )
         else:
             self._restart_engine(dry_run=True)
+            self._restart_codex(dry_run=True)
 
     def _on_live_confirm(self, confirmed: bool | None) -> None:
         if confirmed:
             self._restart_engine(dry_run=False)
+            self._restart_codex(dry_run=False)
 
     def _restart_engine(self, *, dry_run: bool) -> None:
         if self._engine is not None:
             self._engine.stop()
         self._start_engine(dry_run=dry_run)
+
+    # -- Codex, beside Claude ------------------------------------------------------
+
+    @work(thread=True, group="codex-find", exit_on_error=False)
+    def _find_codex(self) -> None:
+        """Look for saved Codex accounts off the UI thread, offline: the
+        listing reads the store and its cached usage, never the network."""
+        try:
+            switcher = self._codex if self._codex is not None else _open_codex()
+            accounts = switcher.list_payload()["accounts"]
+        except Exception:
+            return  # no readable Codex store: the view stays Claude-only
+        if not accounts:
+            return
+        emails = {str(a["number"]): a.get("email", "") for a in accounts}
+        try:
+            self.app.call_from_thread(self._codex_found, switcher, emails)
+        except Exception:
+            pass  # screen torn down meanwhile
+
+    def _codex_found(self, switcher, emails: dict[str, str]) -> None:
+        if not self.is_attached:
+            return
+        self._codex = switcher
+        self._codex_emails = emails
+        self.refresh_bindings()
+        if self._codex_wanted and self._engine is not None:
+            self._start_codex(dry_run=self._engine.dry_run)
+
+    def _start_codex(self, *, dry_run: bool) -> None:
+        engine = CodexAutoSwitchEngine(
+            self._codex,
+            self._settings,
+            self._emit_codex_from_thread,
+            dry_run=dry_run,
+        )
+        self._codex_engine = engine
+        self.run_worker(
+            engine.run_loop,
+            thread=True,
+            group="codex-engine",
+            exit_on_error=False,
+            name=f"codex-engine-{'dry' if dry_run else 'live'}",
+        )
+        status = self.query_one("#codex-status", Static)
+        status.display = True
+        status.update(Text("Codex · waiting for the first reading",
+                           style=Palette.from_theme(self.app.current_theme).muted))
+        mode = "DRY-RUN (watching only)" if dry_run else "LIVE (will switch accounts)"
+        self.query_one("#event-log", RichLog).write(
+            Text(f"— codex engine started: {mode} —",
+                 style=Palette.from_theme(self.app.current_theme).muted)
+        )
+
+    def _stop_codex(self) -> None:
+        if self._codex_engine is not None:
+            self._codex_engine.stop()
+            self._codex_engine = None
+
+    def _restart_codex(self, *, dry_run: bool) -> None:
+        if self._codex_engine is None:
+            return  # left out (c) or no Codex account: stays as it is
+        self._stop_codex()
+        self._start_codex(dry_run=dry_run)
+
+    def action_toggle_codex(self) -> None:
+        """Leave Codex out of auto-switching for this session, or take it back
+        in, in the mode Claude's engine runs in. Never saved."""
+        if self._codex_emails is None:
+            return
+        palette = Palette.from_theme(self.app.current_theme)
+        log = self.query_one("#event-log", RichLog)
+        if self._codex_engine is not None:
+            self._codex_wanted = False
+            self._stop_codex()
+            status = self.query_one("#codex-status", Static)
+            status.update(Text("Codex · left out for this session (c to take it back)",
+                               style=palette.muted))
+            log.write(Text("— codex engine stopped for this session —", style=palette.muted))
+            return
+        self._codex_wanted = True
+        if self._engine is not None:
+            self._start_codex(dry_run=self._engine.dry_run)
+
+    def _emit_codex_from_thread(self, event: AutoSwitchEvent) -> None:
+        """Codex engine ``on_event`` callback — runs on its worker thread."""
+        try:
+            self.app.call_from_thread(self._on_codex_event, event)
+        except Exception:
+            pass
+
+    def _on_codex_event(self, event: AutoSwitchEvent) -> None:
+        if not self.is_attached:
+            return
+        palette = Palette.from_theme(self.app.current_theme)
+        if event.kind == "poll":
+            self.query_one("#codex-status", Static).update(
+                self._codex_status_text(event, palette)
+            )
+        self.query_one("#event-log", RichLog).write(
+            event_text(event, palette=palette, source="codex")
+        )
+
+    def _codex_status_text(self, event, palette: Palette) -> Text:
+        """One line: the active Codex account and every account's used share
+        of its binding window, as the engine just read them."""
+        text = Text()
+        text.append("Codex", style=palette.muted)
+        active = event.active
+        active_number = str(active["number"]) if active else None
+        if active is None:
+            text.append("  no active Codex account", style=palette.muted)
+        for number, headroom in sorted(event.headroom.items(), key=lambda kv: int(kv[0])):
+            is_active = number == active_number
+            text.append("  ▸ " if is_active else "  ", style=palette.accent)
+            text.append(f"{number} ", style=palette.foreground)
+            if is_active:
+                email = active.get("email") or (self._codex_emails or {}).get(number, "")
+                if email:
+                    text.append(f"{email} ", style=palette.foreground)
+            if headroom is None:
+                text.append("unknown", style=palette.muted)
+            else:
+                used = 100.0 - headroom
+                text.append(f"{used:.0f}%", style=palette.severity(used))
+        return text
 
     def _update_badge(self) -> None:
         badge = self.query_one("#mode-badge", Static)

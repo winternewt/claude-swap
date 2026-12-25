@@ -100,8 +100,10 @@ State as of 2026-12-14 (kit pin v0.1.381, the watcher moving each release; trust
 
 ## Open with the person
 
-- **Desk [#1004](https://github.com/fogbank-isles/desk/issues/1004), open** (2026-12-25, S4): build a Codex auto-switch
-  view in the TUI (about 2 hours)? Default, applied meanwhile: not built; `cswap codex auto` stays the way in.
+- **Desk [#1004](https://github.com/fogbank-isles/desk/issues/1004) answered** (2026-12-25, relayed): build it,
+  "combined with claude" (D4). Each upstream adoption must keep, in `tui/autoview.py`, `_open_codex`,
+  `_find_codex`, `_start_codex`, `_restart_codex`, `action_toggle_codex`, the `codex-status` line and the Codex
+  half of `action_toggle_live`, with `tests/test_tui.py`'s `_FakeCodexEngine` tests.
 - **Codex sign-in, done 2026-12-19.** Desk [#860](https://github.com/fogbank-isles/desk/issues/860) closed with
   Done: account 2 works again (a newer login was already live; `run-860.sh` stopped at the browser step after its
   `switch 3`, leaving account 3 selected; that switch back was desk [#888](https://github.com/fogbank-isles/desk/issues/888),

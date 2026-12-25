@@ -43,3 +43,18 @@ switching), but the TUI offered no way to set it; it had to be `cswap config set
 **Rejected:** a session-only toggle, as the view's threshold adjustment is. It would be lost on leaving the view,
 and `cswap auto` or the menu bar would still ignore Fable; the cost taken is that the key writes the settings file
 every other auto-switcher reads.
+
+## D4 — Codex auto-switching runs in the TUI's auto-switch view, beside Claude's (2026-12-25)
+
+**Decided:** where Codex accounts are saved, the auto-switch view (`g`) runs the Codex engine beside the Claude one,
+in the same dry-run or live mode; `l` moves both, `c` leaves Codex out for the session. The person, in the
+claude-swap/downstream session, 2026-12-25, answering desk #1004 (whether to build a Codex auto-switch view):
+"Build codex autoswitch combined with claude, otherwise they're exclusive".
+
+**Why:** each engine runs only while its view is on screen, so a Codex view of its own would stop Claude's
+switching the moment it opened, and the reverse.
+
+**Rejected:** a separate Codex auto-switch view (exclusive with Claude's, as above), and leaving Codex on the
+command line only (`cswap codex auto`), the desk question's default. The cost taken: more code only this fork
+carries across each upstream merge, and `l` now switches Codex too for anyone with Codex accounts saved, which its
+confirmation says.

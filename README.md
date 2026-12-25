@@ -230,6 +230,8 @@ Run `cswap` on its own (or `cswap tui`) for the full-screen dashboard: live usag
 
 In the auto-switch view (`g`), `f` turns **Consider Fable** on or off: with it on, the switcher leaves an account whose Fable weekly limit is spent and never switches to one. It saves `autoswitch.model` (`Fable` added or taken out, other models kept), so `cswap auto` and the menu bar follow it from their next start. An account whose Fable usage is not known yet is not switched to.
 
+Where Codex accounts are saved, the same view runs Codex auto-switching beside Claude's, so both switch at once instead of one view at a time. `l` takes both live (or back to dry-run) after one confirmation, the session threshold steers both, and a line under the candidates shows each Codex account's used share. `c` leaves Codex out for the session (not saved). A running Codex session picks up the new account when it restarts, as with `cswap codex auto`.
+
 ### Refresh expired tokens
 
 If an account's login expires or its refresh token dies (auto-switch quarantines and reports such an account), sign it in again:

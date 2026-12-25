@@ -19,7 +19,7 @@ from pathlib import Path
 
 import pytest
 
-from claude_swap.autoswitch import NoSwitchEvent, SwitchEvent
+from claude_swap.autoswitch import NoSwitchEvent, PollEvent, SwitchEvent
 from claude_swap.json_output import USAGE_API_KEY, USAGE_TOKEN_EXPIRED
 from claude_swap.models import AccountSnapshot, AccountsSnapshot
 from claude_swap.switcher import ClaudeAccountSwitcher
@@ -1606,13 +1606,59 @@ class _FakeEngine:
         self.wakes += 1
 
 
+class _FakeCodexEngine(_FakeEngine):
+    """Stands in for CodexAutoSwitchEngine; reports one poll, then blocks."""
+
+    instances: list["_FakeCodexEngine"] = []
+
+    def __init__(self, switcher, settings, on_event, *, dry_run=False, **kwargs):
+        super().__init__(switcher, settings, on_event, dry_run=dry_run, **kwargs)
+        _FakeEngine.instances.remove(self)  # counted apart from Claude's
+        _FakeCodexEngine.instances.append(self)
+
+    def run_loop(self) -> int:
+        self.on_event(PollEvent(
+            active={"number": 2, "email": "codex2@example.com"},
+            headroom={"1": 20.0, "2": 65.0}, threshold=self.settings.threshold,
+        ))
+        self._stop.wait(30)
+        return 0
+
+
+class _FakeCodexStore:
+    def __init__(self, accounts):
+        self._accounts = accounts
+
+    def list_payload(self):
+        return {"accounts": self._accounts}
+
+
 @pytest.fixture
 def fake_engine(monkeypatch):
     _FakeEngine.instances = []
+    _FakeCodexEngine.instances = []
     monkeypatch.setattr(
         "claude_swap.tui.autoview.AutoSwitchEngine", _FakeEngine
     )
+    monkeypatch.setattr(
+        "claude_swap.tui.autoview.CodexAutoSwitchEngine", _FakeCodexEngine
+    )
+    # No Codex account saved unless a test says so.
+    monkeypatch.setattr(
+        "claude_swap.tui.autoview._open_codex", lambda: _FakeCodexStore([])
+    )
     return _FakeEngine
+
+
+@pytest.fixture
+def codex_saved(monkeypatch):
+    """Two saved Codex accounts, the second active."""
+    store = _FakeCodexStore([
+        {"number": 1, "email": "codex1@example.com"},
+        {"number": 2, "email": "codex2@example.com"},
+    ])
+    monkeypatch.setattr("claude_swap.tui.autoview._open_codex", lambda: store)
+    return _FakeCodexEngine
 
 
 @pytest.mark.asyncio
@@ -1779,6 +1825,113 @@ class TestAutoScreen:
             await settle(pilot)
             assert load_settings(tmp_path).model == "Opus"
             assert fake_engine.instances[-1].dry_run is False
+
+    async def test_codex_runs_beside_claude_in_the_same_mode(
+        self, tmp_path, fake_engine, codex_saved
+    ):
+        from textual.widgets import RichLog, Static
+
+        fake = FakeSwitcher(
+            [make_account(1, active=True), make_account(2)], tmp_path
+        )
+        app = make_app(fake)
+        async with app.run_test(size=(120, 40)) as pilot:
+            await self._open(pilot)
+            await settle(pilot)
+            screen = app.screen
+            assert len(fake_engine.instances) == 1
+            assert len(codex_saved.instances) == 1
+            assert codex_saved.instances[0].dry_run is True
+            status = screen.query_one("#codex-status", Static)
+            assert status.display is True
+            line = status.render().plain
+            assert "codex2@example.com" in line and "35%" in line and "80%" in line
+            log = "\n".join(
+                strip.text for strip in screen.query_one("#event-log", RichLog).lines
+            )
+            assert "codex · " in log
+            # l takes both live at once, after one confirmation naming Codex.
+            await pilot.press("l")
+            await pilot.pause()
+            from claude_swap.tui.modals import ConfirmModal
+
+            assert isinstance(app.screen, ConfirmModal)
+            assert "Codex" in app.screen._message
+            await pilot.press("y")
+            await settle(pilot)
+            assert fake_engine.instances[-1].dry_run is False
+            assert codex_saved.instances[0].stopped is True
+            assert codex_saved.instances[-1].dry_run is False
+            # and back to dry-run together
+            await pilot.press("l")
+            await settle(pilot)
+            assert fake_engine.instances[-1].dry_run is True
+            assert codex_saved.instances[-1].dry_run is True
+            await pilot.press("escape")
+            await settle(pilot)
+            assert codex_saved.instances[-1].stopped is True
+
+    async def test_c_leaves_codex_out_for_the_session_and_takes_it_back(
+        self, tmp_path, fake_engine, codex_saved
+    ):
+        fake = FakeSwitcher(
+            [make_account(1, active=True), make_account(2)], tmp_path
+        )
+        app = make_app(fake)
+        async with app.run_test(size=(120, 40)) as pilot:
+            await self._open(pilot)
+            await settle(pilot)
+            await pilot.press("c")
+            await settle(pilot)
+            assert codex_saved.instances[0].stopped is True
+            assert app.screen._codex_engine is None
+            # going live with Codex left out restarts Claude's engine only
+            await pilot.press("l")
+            await pilot.pause()
+            assert "Codex" not in app.screen._message
+            await pilot.press("y")
+            await settle(pilot)
+            assert len(codex_saved.instances) == 1
+            # c brings Codex back in the mode Claude runs in: live
+            await pilot.press("c")
+            await settle(pilot)
+            assert len(codex_saved.instances) == 2
+            assert codex_saved.instances[-1].dry_run is False
+            assert not (tmp_path / "settings.json").exists()
+
+    async def test_no_codex_account_means_no_codex_engine_and_no_c(
+        self, tmp_path, fake_engine
+    ):
+        from textual.widgets import Static
+
+        fake = FakeSwitcher(
+            [make_account(1, active=True), make_account(2)], tmp_path
+        )
+        app = make_app(fake)
+        async with app.run_test(size=(120, 40)) as pilot:
+            await self._open(pilot)
+            await settle(pilot)
+            screen = app.screen
+            assert _FakeCodexEngine.instances == []
+            assert screen.query_one("#codex-status", Static).display is False
+            assert screen.check_action("toggle_codex", ()) is False
+            await pilot.press("c")
+            await settle(pilot)
+            assert _FakeCodexEngine.instances == []
+
+    async def test_session_threshold_steers_codex_too(
+        self, tmp_path, fake_engine, codex_saved
+    ):
+        fake = FakeSwitcher(
+            [make_account(1, active=True), make_account(2)], tmp_path
+        )
+        app = make_app(fake)
+        async with app.run_test(size=(120, 40)) as pilot:
+            await self._open(pilot)
+            await settle(pilot)
+            await pilot.press("t", "right", "right", "enter")
+            await settle(pilot)
+            assert codex_saved.instances[0].settings.threshold == 92.0
 
     async def test_f_with_all_counts_as_considered(self, tmp_path, fake_engine):
         import json as _json
