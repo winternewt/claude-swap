@@ -126,8 +126,8 @@ State as of 2026-12-14 (kit pin v0.1.381, the watcher moving each release; trust
 - **The clone lives on the root disk** (ext4, the sources tree there) since 2026-12-22 (october-mx D33, RM5), moved off the
   failing NTFS data disk; the old path is a symlink. After the move the disk modes were set back to git's index (17 files
   NTFS had made 755) and `core.fileMode` is `true` again: a new script needs only `chmod +x`.
-- **uv's cache is `/cache/uv`** (`UV_CACHE_DIR`, seen 2026-12-25): the hanging `/data` cache of 2026-12-23 is gone, so
-  tests run without the `$HOME/.cache/uv` workaround.
+- **uv's cache is on its new partition** (`UV_CACHE_DIR` set machine-wide, seen 2026-12-25): the hanging data-disk
+  cache of 2026-12-23 is gone, so tests run without the home-cache workaround.
 - **The account-dialog stop** (upstream #637, #680, #681): 1.6.0's `cswap config set claude.disableAccountDialog true`
   writes `CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG=1` into `~/.claude/settings.json`'s `env` (re-serializing that file, which
   the kit also writes). Told to the person as theirs to run; not run by this seat.
