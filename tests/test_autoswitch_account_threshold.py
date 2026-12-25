@@ -562,8 +562,11 @@ class TestRankCandidatesStaysPure:
         phase2["usage"] = {"1": _usage(99.0), "2": _usage(20.0), "3": _usage(60.0)}
         phase2["headroom"] = {"1": 1.0, "2": 80.0, "3": 40.0}
         ordered2, _, _ = h.engine._rank_candidates(**phase2)
-        # Same map, fresher snapshot: 2 is now at 20, under its own line.
-        assert ordered2[0] == "2"
+        # Same map, fresher snapshot: 2 is now at 20, under its own line, so a
+        # landing spot again. (Its rank follows the fork's D5 weekly pace: 3's
+        # 95 line leaves it 95 weekly points to 2's 45, both a week out.)
+        assert "2" in ordered2
+        assert ordered2 == ["3", "2"]
 
     def test_it_emits_nothing(self, temp_home):
         h = _fleet(temp_home)

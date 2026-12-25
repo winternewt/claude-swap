@@ -18,6 +18,7 @@ rather than one view at a time; ``c`` leaves Codex out for the session.
 
 from __future__ import annotations
 
+import time
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
@@ -33,10 +34,11 @@ from claude_swap import oauth
 from claude_swap.autoswitch import (
     AutoSwitchEngine,
     AutoSwitchEvent,
+    best_rank_key,
     pct_label,
 )
 from claude_swap.codex_autoswitch import CodexAutoSwitchEngine
-from claude_swap.lines import binding_window
+from claude_swap.lines import binding_window, window_line
 from claude_swap.models import AccountSnapshot, AccountsSnapshot
 from claude_swap.settings import (
     SETTING_SPECS,
@@ -543,8 +545,10 @@ class AutoScreen(Screen):
     def _candidates_text(
         self, snap: AccountsSnapshot, active_number: str | None
     ) -> Text:
-        """Switch targets ranked by headroom against their own switch lines
-        (best first) — the engine's own ordering."""
+        """Switch targets in the engine's own order, best first: under
+        ``best``, weekly quota left per hour to its reset (the fork's D5,
+        :func:`best_rank_key`); under the other strategies, headroom
+        against each account's own switch lines."""
         # Same window set AND the same lines as the engine: autoswitch.model,
         # each account's own line (its policy threshold, else the session
         # threshold — `_settings` is what `_set_threshold` replaces), the
@@ -556,11 +560,13 @@ class AutoScreen(Screen):
         models = parse_model_names(settings.model) if settings else ()
         threshold = settings.threshold if settings else 90.0
         weekly = settings.weekly_threshold if settings else None
+        by_pace = (settings.strategy if settings else "best") == "best"
+        now = time.time()
         candidates = [
             acc for acc in snap.accounts
             if acc.number != active_number and acc.switchable
         ]
-        ranked: list[tuple[float, str]] = []  # (sort key: -policy headroom, number)
+        ranked: list[tuple[tuple, str]] = []  # (sort key, number)
         lines: dict[str, tuple[AccountSnapshot, Text, Text]] = {}  # (acc, name, the rest)
         for acc in candidates:
             line = (
@@ -580,10 +586,10 @@ class AutoScreen(Screen):
                     f"  {data.sentinel_label(acc.usage.sentinel, acc.number)}",
                     style=palette.muted,
                 )
-                ranked.append((998.0, acc.number))
+                ranked.append(((2, 998.0), acc.number))
             elif binding is None:
                 entry.append("  usage unknown", style=palette.muted)
-                ranked.append((999.0, acc.number))
+                ranked.append(((2, 999.0), acc.number))
             else:
                 # The raw pct of the window that binds, and — only once the
                 # lines differ, globally or for this account — the line it is
@@ -596,11 +602,23 @@ class AutoScreen(Screen):
                     entry.append(
                         f" (line {pct_label(binding.line)}%)", style=palette.muted
                     )
-                ranked.append((-binding.line_headroom, acc.number))
+                if by_pace:
+                    key = best_rank_key(
+                        acc.usage.last_good, binding.line_headroom, now,
+                        weekly_line=window_line("7d", line, weekly),
+                        min_room=settings.hysteresis_pct if settings else 10.0,
+                    )
+                else:
+                    key = (0, -binding.line_headroom)
+                ranked.append((key, acc.number))
             lines[acc.number] = (acc, head, entry)
 
         text = Text()
         text.append("Next best", style=palette.muted)
+        if by_pace:
+            # The rule, once, rather than a figure on each row: the rows keep
+            # upstream's width budget for the login note.
+            text.append(" · weekly quota left per hour to its reset", style=palette.muted)
         if not ranked:
             text.append("\n  no other switchable accounts", style=palette.muted)
             return text

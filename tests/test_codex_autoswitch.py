@@ -409,3 +409,23 @@ def test_best_ranks_candidates_by_distance_to_their_gates(tmp_path, monkeypatch)
     # Polls continue reporting real quota headroom, not policy-adjusted values.
     assert events[0].headroom["2"] == 60
     assert events[0].headroom["3"] == 50
+
+
+def test_best_spends_the_weekly_quota_that_resets_first(tmp_path, monkeypatch):
+    """The fork's D5: 23% left resetting in 3 hours goes before 78% left with
+    six days to go."""
+    monkeypatch.setattr("claude_swap.codex.is_codex_running", lambda: False)
+    now = 1_000_000
+    switcher = FakeCodexSwitcher(tmp_path, (
+        _weekly_account("1", 95, now + 48 * 3600, active=True, weekly_pct=50),
+        _weekly_account("2", 5, now + 144 * 3600, weekly_pct=22),
+        _weekly_account("3", 5, now + 3 * 3600, weekly_pct=77),
+    ))
+    events = []
+    engine = CodexAutoSwitchEngine(
+        switcher, AutoSwitchSettings(threshold=90), events.append,
+        dry_run=True, clock=lambda: now,
+    )
+    assert engine.tick() is TickOutcome.SWITCHED
+    assert events[-1].to_ref["number"] == 3
+

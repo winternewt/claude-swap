@@ -25,7 +25,7 @@ from claude_swap.menubar import usage_summary
 from claude_swap.switcher import _format_usage_lines
 from claude_swap.tui.widgets import usage_rows
 from claude_swap.usage_store import FetchRecord, UsageStore
-from tests.test_autoswitch import EngineHarness, _usage
+from tests.test_autoswitch import EngineHarness, _usage, _usage7
 
 _OMITTED = object()
 _LABELS = {"five_hour": "5h", "seven_day": "7d"}
@@ -420,8 +420,11 @@ def test_a_new_weekly_only_reading_drops_the_previous_five_hour_window(
 
     assert value == {"seven_day": {"pct": 25.0}}
     assert "5h" not in usage_summary(value)
+    # 3 has spent half its week, so under the fork's D5 weekly pace the
+    # weekly-only reading's 75 points left stay the best landing, as upstream's
+    # most-headroom order had it with 3's week untouched.
     assert harness.tick_with_usage({
-        "1": _usage(98), "2": value, "3": _usage(70),
+        "1": _usage(98), "2": value, "3": _usage7(70, 50),
     }) is TickOutcome.SWITCHED
     assert harness.active_number() == 2
 

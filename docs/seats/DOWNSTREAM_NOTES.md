@@ -107,6 +107,13 @@ State as of 2026-12-14 (kit pin v0.1.381, the watcher moving each release; trust
   "combined with claude" (D4). Each upstream adoption must keep, in `tui/autoview.py`, `_open_codex`,
   `_find_codex`, `_start_codex`, `_restart_codex`, `action_toggle_codex`, the `codex-status` line and the Codex
   half of `action_toggle_live`, with `tests/test_tui.py`'s `_FakeCodexEngine` tests.
+- **`best` ranks by weekly pace** (D5, 2026-12-25): each adoption must keep `weekly_spend_rate` and
+  `best_rank_key` in `autoswitch.py` and their use in `_rank_candidates` and `_rank_verified_landings`, the
+  Codex `best` key in `codex_autoswitch.py`, the Next best order and heading in `tui/autoview.py`, the
+  tests `TestBestWeeklyPace`, `test_best_spends_the_weekly_quota_that_resets_first`,
+  `test_candidates_under_best_follow_the_weekly_pace`, and the two upstream tests changed for it
+  (`test_ranking_sorts_by_policy_headroom`, `test_complete_reading_is_a_target`; the two TUI ranking tests now
+  set `weekly-first`).
 - **Codex sign-in, done 2026-12-19.** Desk [#860](https://github.com/fogbank-isles/desk/issues/860) closed with
   Done: account 2 works again (a newer login was already live; `run-860.sh` stopped at the browser step after its
   `switch 3`, leaving account 3 selected; that switch back was desk [#888](https://github.com/fogbank-isles/desk/issues/888),

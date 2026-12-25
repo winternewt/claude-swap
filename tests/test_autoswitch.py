@@ -8116,8 +8116,10 @@ class TestWeeklyThreshold:
             "1": _usage7(95, 10), "2": _usage7(75, 10), "3": _usage7(5, 80),
         })
         assert outcome is TickOutcome.SWITCHED
-        # 29.9 policy points beat 25; raw headroom (20 < 25) would pick 2.
-        assert h.active_number() == 3
+        # The fork's D5: best ranks by weekly quota left per hour to its
+        # reset, both resets unknown here (a whole week ahead each), so 2's
+        # 90 weekly points beat 3's 20; upstream's policy headroom picked 3.
+        assert h.active_number() == 2
 
     def test_the_census_reads_each_windows_own_line(self, temp_home):
         # A single-line census would call 7d 93 "over" too and flip to the
@@ -8222,7 +8224,9 @@ class TestHeaderProbeReadings:
         outcome = harness.tick_with_usage({
             "1": _usage(95),
             "2": _header_usage(five_hour={"pct": 5.0}, seven_day={"pct": 5.0}),
-            "3": _usage(40),
+            # The fork's D5 ranks by weekly pace: 3 spends some of its week so
+            # that 2, ahead on headroom as upstream had it, is ahead on pace.
+            "3": _usage7(40, 60),
         })
         assert outcome is TickOutcome.SWITCHED
         assert harness.active_number() == 2
@@ -8278,3 +8282,126 @@ class TestHeaderProbeReadings:
         })
         assert outcome is TickOutcome.SWITCHED
         assert h.active_number() == 3
+
+
+class TestBestWeeklyPace:
+    """The fork's D5: best lands on the account whose weekly quota is spent
+    at the fastest pace needed to use it before it resets, quota left per
+    hour, not on the one with the most quota left."""
+
+    def _harness(self, temp_home: Path) -> EngineHarness:
+        h = EngineHarness(temp_home)
+        h.seed(1, "a@example.com")
+        h.seed(2, "b@example.com")
+        h.seed(3, "c@example.com")
+        h.make_live("a@example.com", 1)
+        return h
+
+    def _iso(self, h: EngineHarness, hours: float) -> str:
+        from datetime import datetime, timezone
+
+        return datetime.fromtimestamp(
+            h.clock.now + hours * 3600, timezone.utc
+        ).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    def test_quota_about_to_reset_is_spent_first(self, temp_home):
+        # The person's case: 77% used resetting in 3 hours (23 points lost at
+        # the reset unless used now) against 22% used with six days to go.
+        h = self._harness(temp_home)
+        outcome = h.tick_with_usage({
+            "1": _usage7(95, 50, self._iso(h, 48)),
+            "2": _usage7(5, 22, self._iso(h, 144)),
+            "3": _usage7(5, 77, self._iso(h, 3)),
+        })
+        assert outcome is TickOutcome.SWITCHED
+        assert h.active_number() == 3
+
+    def test_with_equal_resets_the_most_weekly_quota_left_wins(self, temp_home):
+        h = self._harness(temp_home)
+        outcome = h.tick_with_usage({
+            "1": _usage7(95, 50, self._iso(h, 48)),
+            "2": _usage7(5, 22, self._iso(h, 72)),
+            "3": _usage7(5, 77, self._iso(h, 72)),
+        })
+        assert outcome is TickOutcome.SWITCHED
+        assert h.active_number() == 2
+
+    def test_an_account_over_its_lines_is_still_no_landing(self, temp_home):
+        # The pace orders only accounts that may be landed on: 3's weekly
+        # quota runs out soonest, but its 5h window is over the line.
+        h = self._harness(temp_home)
+        outcome = h.tick_with_usage({
+            "1": _usage7(95, 50, self._iso(h, 48)),
+            "2": _usage7(5, 22, self._iso(h, 144)),
+            "3": _usage7(93, 77, self._iso(h, 3)),
+        })
+        assert outcome is TickOutcome.SWITCHED
+        assert h.active_number() == 2
+
+    def test_a_sliver_near_its_reset_does_not_outrank_real_quota(self, temp_home):
+        # The person's edge: 1 point left under the line, 30 seconds from its
+        # reset, against half a week's quota with three days to go. The
+        # at-limit escape skips the landing gates, so only the key decides.
+        h = self._harness(temp_home)
+        outcome = h.tick_with_usage({
+            "1": _usage7(100, 50, self._iso(h, 48)),
+            "2": _usage7(5, 50, self._iso(h, 72)),
+            "3": _usage7(5, 89, self._iso(h, 30 / 3600)),
+        })
+        assert outcome is TickOutcome.SWITCHED
+        assert h.active_number() == 2
+
+    def test_the_room_is_under_the_weekly_line_not_to_the_limit(self, temp_home):
+        # 6% left under a 95 weekly line is 1 point of room: no pace, so the
+        # account three days out with 45 points goes first.
+        h = EngineHarness(temp_home, weekly_threshold=95.0)
+        for num in (1, 2, 3):
+            h.seed(num, f"{'abc'[num - 1]}@example.com")
+        h.make_live("a@example.com", 1)
+        outcome = h.tick_with_usage({
+            "1": _usage7(100, 50, self._iso(h, 48)),
+            "2": _usage7(5, 50, self._iso(h, 72)),
+            "3": _usage7(5, 94, self._iso(h, 2)),
+        })
+        assert outcome is TickOutcome.SWITCHED
+        assert h.active_number() == 2
+
+    def test_the_pace_at_its_edges(self):
+        from datetime import datetime, timezone
+
+        from claude_swap.autoswitch import (
+            WEEKLY_RATE_FLOOR_HOURS,
+            best_rank_key,
+            weekly_spend_rate,
+        )
+
+        now = 1_700_000_000.0
+
+        def at(seconds: float) -> str:
+            return datetime.fromtimestamp(now + seconds, timezone.utc).isoformat()
+
+        # A reset seconds or one second away divides by the floor: never by
+        # a sliver.
+        for seconds in (30, 1):
+            rate = weekly_spend_rate(_usage7(5, 60, at(seconds)), now, 100.0)
+            assert rate == pytest.approx(40.0 / WEEKLY_RATE_FLOOR_HOURS)
+        # A reset at this very instant has rolled over (past == unknown, as
+        # `_seven_day_reset_ts` reads it): a whole week ahead, never zero hours.
+        assert weekly_spend_rate(_usage7(5, 60, at(0)), now, 100.0) == pytest.approx(40.0 / 168.0)
+        # No reset reported, or one already past: a whole week ahead.
+        assert weekly_spend_rate(_usage7(5, 16), now, 100.0) == pytest.approx(0.5)
+        assert weekly_spend_rate(_usage7(5, 16, at(-60)), now, 100.0) == pytest.approx(0.5)
+        # Room under the line, not to the limit; none or too little is no pace.
+        assert weekly_spend_rate(_usage7(5, 80, at(3600 * 20)), now, 90.0) == pytest.approx(0.5)
+        assert weekly_spend_rate(_usage7(5, 94, at(3600)), now, 95.0, 10.0) is None
+        assert weekly_spend_rate(_usage7(5, 95, at(3600)), now, 95.0) is None
+        assert weekly_spend_rate(_usage7(5, 120, at(3600)), now, 100.0) is None
+        assert weekly_spend_rate(_usage7(5, float("nan"), at(3600)), now, 100.0) is None
+        assert weekly_spend_rate({"five_hour": {"pct": 5.0}}, now) is None
+        assert weekly_spend_rate(None, now) is None
+        # No pace ranks after any pace, whatever its headroom.
+        sliver = best_rank_key(_usage7(5, 94, at(30)), 95.0, now,
+                               weekly_line=95.0, min_room=10.0)
+        slow = best_rank_key(_usage7(60, 20, at(3600 * 160)), 40.0, now,
+                             weekly_line=95.0, min_room=10.0)
+        assert slow < sliver

@@ -25,6 +25,7 @@ from claude_swap.autoswitch import (
     SwitchEvent,
     TickOutcome,
     binding_pct,
+    weekly_spend_rate,
 )
 from claude_swap.codex import CodexAccountSwitcher, _codex_restart_hint
 from claude_swap.locking import FileLock
@@ -200,7 +201,7 @@ class CodexAutoSwitchEngine:
             self._emit(NoSwitchEvent(reason="no-candidates"))
             return TickOutcome.BLOCKED
 
-        qualifying: list[tuple[float, str]] = []
+        qualifying: list[tuple[tuple, str]] = []
         hysteresis_bar = self.settings.threshold - self.settings.hysteresis_pct
         for account in candidates:
             candidate_headroom = headroom[account.number]
@@ -220,7 +221,18 @@ class CodexAutoSwitchEngine:
                     or reset >= active_reset
                 ):
                     continue
-            qualifying.append((100.0 - candidate_pct, account.number))
+            # best (the fork's D5): the fastest weekly pace first, quota left
+            # per hour to its reset, then the most headroom; an account with
+            # no weekly window after those with one.
+            rate = weekly_spend_rate(
+                usage[account.number], now,
+                overrides.get("weekly", self.settings.threshold),
+                self.settings.hysteresis_pct,
+            )
+            qualifying.append((
+                (rate is not None, rate or 0.0, 100.0 - candidate_pct),
+                account.number,
+            ))
         qualifying.sort(reverse=True)
         if self.settings.strategy == "consume-first":
             qualifying.sort(

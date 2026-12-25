@@ -544,6 +544,74 @@ def _seven_day_reset_ts(usage: dict | str | None, now: float) -> float | None:
     return None
 
 
+# Weekly quota spent at a pace. `best` ranks the accounts it may land on by
+# the weekly quota each has left per hour until that quota resets, not by the
+# quota left alone: 23% left that resets in 3 hours is lost unless it is used
+# now, while 78% left with six days to go waits (the person, 2026-12-25; the
+# fork's D5). Safe at the edges (the person: "1% with 30 seconds left til reset
+# does not beat everything ... Not to mention divby0 protections"):
+# - the quota counted is the room under the account's own weekly line, never
+#   100 - pct: 94% used under a 95 line is 1 point, not 6;
+# - an account with less room than the hysteresis margin gets no pace at all:
+#   it ranks after every account that has one, by headroom, since landing on
+#   it means leaving again at once;
+# - the hours divide at least one five-hour window, so a reset seconds away
+#   neither divides by zero nor outranks everything; an unknown or past reset
+#   counts as a whole week ahead, the slowest pace for its quota.
+WEEKLY_WINDOW_HOURS = 168.0
+WEEKLY_RATE_FLOOR_HOURS = 5.0
+_WEEKLY_LABELS = ("7d", "Weekly")
+
+
+def weekly_spend_rate(
+    usage: dict | str | None, now: float, weekly_line: float = 100.0,
+    min_room: float = 0.0,
+) -> float | None:
+    """Points of weekly quota left under ``weekly_line``, per hour until the
+    weekly window resets; None when the reading has no weekly window, or the
+    room is not more than nothing and at least ``min_room``.
+
+    The account-wide weekly window only (Claude's "7d", Codex's "Weekly"):
+    per-model weekly limits gate a landing through the lines, never this
+    ordering.
+    """
+    if not isinstance(usage, dict):
+        return None
+    for label, pct, resets_at in oauth.relevant_windows(usage):
+        if label not in _WEEKLY_LABELS:
+            continue
+        if not (math.isfinite(pct) and math.isfinite(weekly_line)):
+            return None
+        room = weekly_line - pct
+        if room <= 0.0 or room < min_room:
+            return None
+        ts = _parse_reset_ts(resets_at)
+        hours = (
+            (ts - now) / 3600.0
+            if ts is not None and math.isfinite(ts) and ts > now
+            else WEEKLY_WINDOW_HOURS
+        )
+        return room / max(hours, WEEKLY_RATE_FLOOR_HOURS)
+    return None
+
+
+def best_rank_key(
+    usage: dict | str | None, line_headroom: float, now: float, *,
+    weekly_line: float, min_room: float,
+) -> tuple:
+    """`best`'s order among accounts that may be landed on, ascending: the
+    fastest weekly pace first (:func:`weekly_spend_rate`), the most headroom
+    against the account's own lines breaking ties; an account with no pace (no
+    weekly window, or less room under its weekly line than ``min_room``) after
+    every one that has one, by headroom. Shared with the TUI's Next best list,
+    so the list shows the order the engine picks in.
+    """
+    rate = weekly_spend_rate(usage, now, weekly_line, min_room)
+    if rate is None:
+        return (1, 0.0, -line_headroom)
+    return (0, -rate, -line_headroom)
+
+
 def _binding_recovery_ts(
     usage: dict | str | None,
     models: Sequence[str],
@@ -2337,8 +2405,8 @@ class AutoSwitchEngine:
 
         Ordered as the strategy orders a forced move: by tier then soonest
         weekly reset under ``priority-consume-first``, soonest weekly reset
-        under ``consume-first`` and ``weekly-first``, else most headroom
-        against the account's own lines.
+        under ``consume-first`` and ``weekly-first``, else ``best``'s weekly
+        pace (:func:`best_rank_key`).
         """
         by_reset = settings.strategy in ("consume-first", "weekly-first")
         by_tier = settings.strategy == "priority-consume-first"
@@ -2361,7 +2429,13 @@ class AutoSwitchEngine:
             elif by_reset:
                 key = (soonest, -lh)
             else:
-                key = (-lh,)
+                key = best_rank_key(
+                    usage.get(num), lh, now,
+                    weekly_line=window_line(
+                        "7d", thresholds[num], settings.weekly_threshold
+                    ),
+                    min_room=settings.hysteresis_pct,
+                )
             ranked.append((key, num))
         # List order (sequence order) breaks ties.
         ranked.sort(key=lambda t: t[0])
@@ -2580,7 +2654,17 @@ class AutoSwitchEngine:
                 tight = trigger == "proactive" and room < settings.hysteresis_pct
                 key = (tight, reset_ts if reset_ts is not None else float("inf"), -lh)
             else:
-                key = (-lh,)
+                # best: the fastest weekly pace among accounts that qualify,
+                # quota left per hour to its reset (`best_rank_key`); the
+                # gates above, the escapes' under-line-first prefix below and
+                # the all-above key are unchanged.
+                key = best_rank_key(
+                    usage.get(num), lh, now,
+                    weekly_line=window_line(
+                        "7d", thresholds[num], settings.weekly_threshold
+                    ),
+                    min_room=settings.hysteresis_pct,
+                )
             if trigger in ("at-limit", "failover") and not all_above:
                 # Escapes skip the landing gate on purpose (any account with
                 # real headroom beats a dead one) but must still prefer a target
@@ -2589,8 +2673,9 @@ class AutoSwitchEngine:
                 # a 90 line while one at 1% / 3% was free (#305), and a target
                 # over a line is left again at the next cooldown.
                 if not consume_first:
-                    # best's key is already headroom; a room bar on top would
-                    # let a tenth of a point of room outrank points of headroom.
+                    # best's key is its weekly pace, headroom breaking ties; a
+                    # room bar on top would let a tenth of a point of room
+                    # outrank it.
                     key = (over, *key)
                 elif not over and room >= settings.hysteresis_pct:
                     # Room to spare, the hysteresis margin under every line:

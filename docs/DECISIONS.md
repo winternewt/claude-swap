@@ -58,3 +58,24 @@ switching the moment it opened, and the reverse.
 command line only (`cswap codex auto`), the desk question's default. The cost taken: more code only this fork
 carries across each upstream merge, and `l` now switches Codex too for anyone with Codex accounts saved, which its
 confirmation says.
+
+## D5 — `best` ranks its landing by weekly quota left per hour to the reset (2026-12-25)
+
+**Decided:** among the accounts `best` may land on, it takes the one with the most weekly quota left per hour until
+its weekly window resets, not the one with the most quota left; Codex's `best` and the TUI's Next best list follow
+it. The person, in the claude-swap/downstream session, 2026-12-25: "Currently it takes into account raw numbers, ie
+22% used is better than 77. In practice, the 77 one weekly resets in 3h, meaning 23% quota will be lost and 22% acc
+with 6 days until reset will be used instead. Count weekly quota in the equation as ratio or remaining
+quota/remaining time."
+
+**Why:** weekly quota left at a reset is lost; quota with days to run can wait. At the edges, on the person's
+word the same day ("1% with 30 seconds left til reset does not beat everything ... Not to mention divby0
+protections"): the quota counted is the room under the account's own weekly line, an account with less room than
+the hysteresis margin gets no pace, and the hours are floored at one five-hour window.
+
+**Rejected:** a new opt-in strategy beside `best` (`weekly-first` already ranks by the soonest reset alone, which
+ignores how much is left), since the person asked for the ranking itself to change; and changing when `best`
+switches (it still leaves only at the active account's lines, unlike `consume-first`). The cost taken: two upstream
+tests that pinned the old order now expect the new one, and the engine's ranking differs from upstream's at each
+merge.
+

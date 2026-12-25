@@ -2034,7 +2034,10 @@ class TestAutoScreen:
 
         (tmp_path / "settings.json").write_text(_json.dumps({
             "schemaVersion": 1,
-            "autoswitch": {"threshold": 85, "weeklyThreshold": 97},
+            # A headroom-ranked strategy: under best the list follows the
+            # weekly pace (the fork's D5), tested on its own below.
+            "autoswitch": {"threshold": 85, "weeklyThreshold": 97,
+                           "strategy": "weekly-first"},
         }))
         fake = FakeSwitcher(
             [
@@ -2071,7 +2074,10 @@ class TestAutoScreen:
 
         (tmp_path / "settings.json").write_text(_json.dumps({
             "schemaVersion": 1,
-            "autoswitch": {"threshold": 85, "weeklyThreshold": 97},
+            # A headroom-ranked strategy: under best the list follows the
+            # weekly pace (the fork's D5), tested on its own below.
+            "autoswitch": {"threshold": 85, "weeklyThreshold": 97,
+                           "strategy": "weekly-first"},
         }))
         fake = FakeSwitcher(
             [
@@ -2097,6 +2103,38 @@ class TestAutoScreen:
             assert plain.index("user2@example.com") < plain.index("user3@example.com")
             assert "5h  83% used (line 88%)" in plain
             assert "7d  93% used (line 97%)" in plain
+
+    async def test_candidates_under_best_follow_the_weekly_pace(
+        self, tmp_path, fake_engine
+    ):
+        """The fork's D5: under best the list puts first the account whose
+        weekly quota must be spent fastest to be used before its reset, and
+        names that pace."""
+        def entry(pct7: float, reset_s: float) -> UsageEntry:
+            return UsageEntry(last_good={
+                "five_hour": {"pct": 5.0, "resets_at": _iso_in(7200)},
+                "seven_day": {"pct": pct7, "resets_at": _iso_in(reset_s)},
+            }, fetched_at=time.time(), age_s=5.0)
+
+        fake = FakeSwitcher(
+            [
+                make_account(1, active=True, entry=make_entry(91.0, 20.0)),
+                make_account(2, entry=entry(22.0, 6 * 86400)),
+                make_account(3, entry=entry(77.0, 3 * 3600)),
+            ],
+            tmp_path,
+        )
+        app = make_app(fake)
+        async with app.run_test(size=(120, 40)) as pilot:
+            await self._open(pilot)
+            await settle(pilot)
+            from textual.widgets import Static
+
+            plain = app.screen.query_one("#candidates", Static).render().plain
+            assert plain.index("user3@example.com") < plain.index(
+                "user2@example.com"
+            )
+            assert "Next best · weekly quota left per hour to its reset" in plain
 
     async def test_candidates_show_no_line_without_a_weekly_one(
         self, tmp_path, fake_engine

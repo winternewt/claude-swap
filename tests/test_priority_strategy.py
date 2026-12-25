@@ -337,7 +337,10 @@ def test_dry_run_reports_without_changing_login_or_state(temp_home):
     assert next(e for e in h.events if isinstance(e, SwitchEvent)).dry_run
 
 
-@pytest.mark.parametrize("strategy,target", [("best", 3), ("consume-first", 4)])
+# best: 4 (70 weekly points left over 2 days) before 3 (100 over 3 days), the
+# fork's D5 weekly pace; upstream's most-headroom order picked 3. Either way
+# the tier-100 accounts 1 and 2 are not preferred.
+@pytest.mark.parametrize("strategy,target", [("best", 4), ("consume-first", 4)])
 def test_existing_strategies_ignore_configured_priorities(temp_home, strategy, target):
     h = fleet(temp_home, strategy=strategy)
     values = usage(h, pcts=(95, 70, 0, 20), weekly=(50, 50, 0, 30))
