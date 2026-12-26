@@ -156,6 +156,8 @@ State as of 2026-12-14 (kit pin v0.1.381, the watcher moving each release; trust
 - **No leak word list** (2026-11-25): fork-keeper checks every commit before a push to this public fork with the kit's
   `bin/leak-check.sh`; this clone has no `.leak_words`, so only the absolute-path check runs (today's pushes: clean). Put to the desk 2026-11-26 as #439 (blocks nothing; default: the path check alone).
   Asked the person in chat which words it should hold; default: the absolute-path check alone, said at each push.
+  **Desk [#439](https://github.com/fogbank-isles/desk/issues/439) answered 2026-12-25: option 2, "none"**: no word
+  list; the absolute-path check alone before each push, the seat reading each commit itself.
   The list goes git-ignored through `.git/info/exclude`.
 - **Desk #383 answered: option 1** (the person, 2026-11-21: "1. The hook is made admin-side, so send msg to oct-mx"; relayed on the desk). Installed 2026-11-22 as october-mx f33d6d0 (D15): `git push --force origin refs/tags/audited`, the whole command alone, from this clone's root, passes the guard; any other form still asks (verified by piping hook input into the guard). Original question (2026-11-21, S3): every `audited` force push trips the machine guard (october-mx agent-guard, D11), which
   is a denial when the person is away. Option 1, a narrow guard exception for that one push from this folder, made by the
