@@ -55,14 +55,13 @@ State as of 2026-12-14 (kit pin v0.1.381, the watcher moving each release; trust
 
 ## Upstream
 
-- **In progress, 2026-12-27:** `v1.9.0` merged locally at `164f8bd` (not pushed), suite 7510 passed. The gate's three
-  flags were read: the `claude.ai` literal (old), `spawn.run` rerunning a signalled `ps`/Keychain call, and the
-  optional `[pin]` extra (`cswap-pin`, not installed; `pin.py` is inert without it, and oauth takes its SSL context
-  only when `CSWAP_PIN_PORT` is set). A second reader is going through the whole `src/` delta (6129 lines). Next: an
-  audit row in SECURITY_AUDIT.md, push, `audited` tag. `cswap upgrade` still waits on desk #1324. Conflicts:
-  `paths.py` taken from upstream whole (its resume never deletes the target, so the fork's Codex guard is covered;
-  `test_codex`'s resume case now checks the Codex logins survive), `cli.py` (usage server kept around upstream's
-  signal-aware exit), `tui/autoview.py` (`--auto` starts live, Codex follows), the rest kept both sides.
+- Last release adopted: `v1.9.0`, merged at `164f8bd` on 2026-12-27, on the read (the person away); audit in
+  SECURITY_AUDIT.md, `audited` moved there. Its optional `[pin]` extra (`cswap-pin`) is not audited: never install
+  `claude-swap[pin]` before an audit of `cswap-pin`. Conflicts: `paths.py` taken from upstream whole (its resume
+  never deletes the target, covering the fork's Codex guard; `test_codex`'s resume case now checks the Codex logins
+  survive), `cli.py` (usage server kept around upstream's signal-aware exit, `pin` import beside the Codex one),
+  `tui/autoview.py` (`--auto` starts live, Codex follows), the rest kept both sides. `cswap upgrade` still waits on
+  desk #1324.
 - Before it, `v1.8.0`, merged at `5f716a4` on 2026-12-24 (see SECURITY_AUDIT.md).
 - Before it, `v1.7.0`, merged at `1c9d179` on 2026-12-14, on the read (the person away; tagged 2026-12-14
   21:39 +0300, found at the session's resume fetch). All hardening: the OAuth token no longer follows a redirect

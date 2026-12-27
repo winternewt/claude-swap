@@ -1507,19 +1507,87 @@ wheel built from `git archive 336980b` with `uv build` holds
 `d352c7f6eed8776a2eba2232f0fa07791181001407c3e3023b9eef580686fea7`).
 **Verdict: clean.**
 
+### Also audited: `1.9.0` and the fork merge `164f8bd` (2026-12-27)
+
+Read on 2026-12-27 by the `downstream` seat, the person away, and **adopted
+on the read**: no new host or persistence, no loosened file mode, no TLS
+change when the pin is unset; the published artifacts equal the tag.
+`v1.8.0 → v1.9.0` is 41 upstream commits, 29 files under `src/`, one new
+(`pin.py`). The whole `src/` and `pyproject.toml` delta (6151 diff lines) was
+read by a second reader (an Opus subagent, given the code, not this verdict);
+its two notable claims were checked against the tag.
+
+The gate stopped on three red flags, all read:
+
+- **`claude.ai` in `desktop.py`**: the same download-link literal flagged
+  since 1.5.0. Desk #606 is still open.
+- **Risky-construct lines**: `spawn.run` runs a `ps` or Keychain call once
+  more when a signal killed it; `pin.py` probes `127.0.0.1:<port>` with a
+  socket connect, and only when `.claude.json` names a pin port;
+  `oauth.open_no_redirect` takes an SSL context from the optional `cswap_pin`
+  package only for `api.anthropic.com` and only when `CSWAP_PIN_PORT` is set,
+  else the unchanged opener.
+- **A new optional dependency**: the `[pin]` extra, `cswap-pin>=0.1.447`, a
+  local proxy that re-signs the API host. Not installed here, and its code is
+  not covered by this audit: installing `claude-swap[pin]` needs an audit of
+  `cswap-pin` first. Without it, and with no `pin-proxy` folder, every
+  `pin.py` entry point returns its input or nothing (one `isdir`).
+
+Read in full, the Linux-affecting changes:
+
+- **`autoswitch.py`**: one new request, `GET
+  https://api.anthropic.com/api/oauth/profile`, to learn whose a login is;
+  a slot `switch_to` refuses is passed over for the next candidate.
+- **`switcher.py`**: a live login whose owner cannot be proven, or that is
+  older than the slot's backup, is stashed (`cswap unclaimed`, 0600) instead
+  of written over a slot; add, add-token, remove and import check the slot
+  again under the account lock before they change it. More refresh-token
+  copies can build up in the stash until `cswap unclaimed --purge`.
+- **`session.py`**: `cswap run` on an API-key slot starts claude with
+  `ANTHROPIC_API_KEY` in its environment (processes it starts inherit it) and
+  drops a shell `ANTHROPIC_BASE_URL` so the key goes nowhere else; an
+  unreadable profile `.claude.json` is kept beside its replacement.
+- **`paths.py`**: the legacy-folder migration resumes by copying the old
+  folder over the new one, under a lock, deleting the old one only after the
+  copy; it never deletes the target. No legacy folder exists on this machine.
+- **`claude_locks.py`**: a lock directory is removed only while still ours.
+
+The merge's conflict resolutions (fork-authored): `paths.py` taken from
+upstream whole, its resume covering the fork's Codex-data guard; `cswap auto`
+keeps the fork's usage server around upstream's signal-aware exit; `cswap tui
+--auto` starts the Claude engine live, and Codex, once found, follows its
+mode; the rest keep both sides.
+
+**Published `1.9.0` == its tag.** `redflag.sh 1.9.0 --baseline 1.8.0 --repo .
+--git-ref v1.9.0`: the PyPI SHA256s verify, all 52 package files match the
+tag, the wheel and sdist ship identical code.
+
+| Release | Artifact | SHA256 |
+|---|---|---|
+| 1.9.0 | `claude_swap-1.9.0-py3-none-any.whl` | `0b2be768e49d5f23c0c27e430bb55eb63d0d771092c391a9b082a9431848b613` |
+| 1.9.0 | `claude_swap-1.9.0.tar.gz` | `5ae8b8834463e4005457e922aa68eff43a7e3e19c5fb143c2614e8835ea02b7c` |
+
+Tests on Python 3.14, `nice -n 18 uv run pytest -q -n 4`: 7510 passed, 23
+skipped. One fork test changed: an interrupted migration with Codex data in
+the target now completes and keeps that data, where it used to refuse. A
+wheel built from `git archive 164f8bd` with `uv build` holds
+`src/claude_swap/` byte for byte (sha256 of its sorted file hashes
+`f560835ae76d4d0449d01fbc0529f2d4db33ad9f260e6d62b6610ecf158beaab`).
+**Verdict: clean.**
+
 ### To run exactly the audited version
 
 ```bash
-uv tool install 'claude-swap==1.8.0'       # current stable — verified clean
+uv tool install 'claude-swap==1.9.0'       # current stable — verified clean
 # or the audited fork commit (pin the full sha; a branch name moves):
-uv tool install --force --reinstall 'claude-swap @ git+https://github.com/winternewt/claude-swap.git@336980b988c3f850fc756b25619263fd7654b9bf'
+uv tool install --force --reinstall 'claude-swap @ git+https://github.com/winternewt/claude-swap.git@164f8bdfa58866067f20705e341cfec2af712b7f'
 # or follow the fork's audited tag (what `cswap upgrade` runs):
 uv tool install --force --reinstall 'claude-swap @ git+https://github.com/winternewt/claude-swap.git@audited'
 ```
 
-Any commit after `336980b` that touches `src/` or `pyproject.toml` is
+Any commit after `164f8bd` that touches `src/` or `pyproject.toml` is
 **unaudited**. The `audited` tag points at the commit that records this
-sentence. Its code is `336980b`'s: the commits after it touch only this file,
+sentence. Its code is `164f8bd`'s: the commits after it touch only this file,
 `scripts/`, `tests/` and `docs/`.
 
 **Marker history** (the old commit is recorded here before each move, as the
@@ -1546,7 +1614,8 @@ seat's grant requires):
 | 2026-12-24 | `9fdf438` | `ae88c80` | `651d210` |
 | 2026-12-24 | `ae88c80` | `a5e66bc` | `970b504` |
 | 2026-12-25 | `a5e66bc` | `390fd63` | `a0999d3` |
-| 2026-12-25 | `390fd63` | the commit adding this row | `336980b` |
+| 2026-12-25 | `390fd63` | `235c188` | `336980b` |
+| 2026-12-27 | `235c188` | the commit adding this row | `164f8bd` |
 
 ---
 
