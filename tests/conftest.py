@@ -8,6 +8,7 @@ import ipaddress
 import json
 import os
 import shutil
+import signal
 import socket
 import sys
 import tempfile
@@ -151,7 +152,7 @@ def _freeze_real_store_specs() -> tuple[tuple[Path, bool], ...]:
             # interrupted" and rmtree's the live store instead of refusing
             # the collision.
             (_paths.migration_flag_for(_paths.get_backup_root()), False),
-            (_paths.migration_flag_for(_paths.get_backup_root()).with_suffix(".migration.lock"), False),
+            (_paths.migration_flag_for(_paths.get_backup_root()).with_suffix(".lock"), False),
             # TWO LEVELS DOWN, so the non-recursive `~/.claude` above does
             # not reach them. `--share-history` moves real transcripts to
             # `~/.claude/projects/<slug>/<uuid>.jsonl`, and `_mkdir_private`
@@ -508,6 +509,8 @@ def _isolate_real_home(request, tmp_path_factory, monkeypatch):
     # The TUI and `cswap auto` host the usage server: never bind the real
     # $XDG_RUNTIME_DIR socket from a test. Server tests set their own path.
     monkeypatch.setenv("CSWAP_USAGE_SOCKET", "")
+    # A pinned session exports it, and it decides an API call's certificate.
+    monkeypatch.delenv("CSWAP_PIN_PORT", raising=False)
     # The menu bar's wrapper .app lives in /Applications, outside $HOME, and
     # launch_agent.uninstall() deletes it: on a developer's Mac the real one
     # may be the very app drawing the menu bar while the suite runs.
@@ -824,6 +827,15 @@ def real_open_no_redirect(monkeypatch):
     monkeypatch.setattr(_oauth, "open_no_redirect", _real_open_no_redirect)
     yield
     _oauth._no_redirect_opener.cache_clear()
+
+
+@pytest.fixture(autouse=True)
+def _restore_signal_handlers():
+    """``cswap auto`` run in this process leaves its handlers behind."""
+    saved = {s: signal.getsignal(s) for s in (signal.SIGINT, signal.SIGTERM)}
+    yield
+    for signum, handler in saved.items():
+        signal.signal(signum, handler)
 
 
 @pytest.fixture(autouse=True)

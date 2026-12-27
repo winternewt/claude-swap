@@ -1209,8 +1209,19 @@ def test_migration_preserves_codex_data_from_earlier_build(tmp_path, monkeypatch
         paths.migration_flag_for(target).touch()
     # The socket observer is read-only even with a pending migration.
     assert codex.CodexAccountSwitcher(initialize_storage=False).active_cached_usage(0) is None
-    with pytest.raises(MigrationError):
-        codex.CodexAccountSwitcher()
+    if not marker:
+        # Two stores and no sign of a move: refused, both kept.
+        with pytest.raises(MigrationError):
+            codex.CodexAccountSwitcher()
+        assert saved.read_text() == '{"fixture":"keep"}'
+        assert roster.read_text() == '{"accounts":{}}'
+        assert not paths.migration_flag_for(target).exists()
+        return
+    # An interrupted move resumes by copying the old store over the new one
+    # (upstream 1.9.0): the target is never deleted, so the Codex logins an
+    # earlier build saved there survive beside the moved roster.
+    codex.CodexAccountSwitcher()
     assert saved.read_text() == '{"fixture":"keep"}'
-    assert roster.read_text() == '{"accounts":{}}'
-    assert paths.migration_flag_for(target).exists() == marker
+    assert (target / "sequence.json").read_text() == '{"accounts":{}}'
+    assert not legacy.exists()
+    assert not paths.migration_flag_for(target).exists()
