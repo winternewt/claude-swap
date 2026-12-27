@@ -56,7 +56,9 @@ State as of 2026-12-14 (kit pin v0.1.381, the watcher moving each release; trust
 ## Upstream
 
 - Last release adopted: `v1.9.0`, merged at `164f8bd` on 2026-12-27, on the read (the person away); audit in
-  SECURITY_AUDIT.md, `audited` moved there. Its optional `[pin]` extra (`cswap-pin`) is not audited: never install
+  SECURITY_AUDIT.md (pushed at `439fa24`). The `audited` tag is NOT moved yet: the machine's guard refuses the tag's
+  force-push while the person is away, so it waits on them (`git tag -f audited 439fa24 && git push --force origin
+  refs/tags/audited`), said on desk #1324; still at `235c188` until then. Its optional `[pin]` extra (`cswap-pin`) is not audited: never install
   `claude-swap[pin]` before an audit of `cswap-pin`. Conflicts: `paths.py` taken from upstream whole (its resume
   never deletes the target, covering the fork's Codex guard; `test_codex`'s resume case now checks the Codex logins
   survive), `cli.py` (usage server kept around upstream's signal-aware exit, `pin` import beside the Codex one),
