@@ -55,7 +55,16 @@ State as of 2026-12-14 (kit pin v0.1.381, the watcher moving each release; trust
 
 ## Upstream
 
-- Last release adopted: `v1.7.0`, merged at `1c9d179` on 2026-12-14, on the read (the person away; tagged 2026-12-14
+- **In progress, 2026-12-27:** `v1.9.0` merged locally at `164f8bd` (not pushed), suite 7510 passed. The gate's three
+  flags were read: the `claude.ai` literal (old), `spawn.run` rerunning a signalled `ps`/Keychain call, and the
+  optional `[pin]` extra (`cswap-pin`, not installed; `pin.py` is inert without it, and oauth takes its SSL context
+  only when `CSWAP_PIN_PORT` is set). A second reader is going through the whole `src/` delta (6129 lines). Next: an
+  audit row in SECURITY_AUDIT.md, push, `audited` tag. `cswap upgrade` still waits on desk #1324. Conflicts:
+  `paths.py` taken from upstream whole (its resume never deletes the target, so the fork's Codex guard is covered;
+  `test_codex`'s resume case now checks the Codex logins survive), `cli.py` (usage server kept around upstream's
+  signal-aware exit), `tui/autoview.py` (`--auto` starts live, Codex follows), the rest kept both sides.
+- Before it, `v1.8.0`, merged at `5f716a4` on 2026-12-24 (see SECURITY_AUDIT.md).
+- Before it, `v1.7.0`, merged at `1c9d179` on 2026-12-14, on the read (the person away; tagged 2026-12-14
   21:39 +0300, found at the session's resume fetch). All hardening: the OAuth token no longer follows a redirect
   (`oauth.bearer_request`, `open_no_redirect`), the log is 0600 in a 0700 folder, child interpreters run with `-P`.
   Conflicts in README (account-dialog lines, link made relative) and `docs/menubar.md` (both paragraphs kept).
