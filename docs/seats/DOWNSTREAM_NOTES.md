@@ -4,7 +4,8 @@ State as of 2026-12-14 (kit pin v0.1.381, the watcher moving each release; trust
 
 ## Marker
 
-- `audited` (a tag) → `9fdf438` since 2026-12-19 (the fork's own `cswap codex login`, `25853dd`, installed here);
+- `audited` (a tag) → `439fa24` since 2026-12-27 (upstream 1.9.0, code `164f8bd`, installed here; older moves in
+  SECURITY_AUDIT.md, "Marker history"); before that `9fdf438` since 2026-12-19 (`cswap codex login`, `25853dd`);
   before it `6692e92` (2026-12-16, the fork's Codex fix `74008d8`); before that
   `6cafd0c`, the commit recording the v1.7.0 audit (2026-12-14; its code is the merge `1c9d179`,
   read, tests 6690 green bar one locking-timing flake that passes alone, wheel byte-identical), moved from `3cf84e3`
@@ -56,14 +57,14 @@ State as of 2026-12-14 (kit pin v0.1.381, the watcher moving each release; trust
 ## Upstream
 
 - Last release adopted: `v1.9.0`, merged at `164f8bd` on 2026-12-27, on the read (the person away); audit in
-  SECURITY_AUDIT.md (pushed at `439fa24`). The `audited` tag is NOT moved yet: the machine's guard refuses the tag's
-  force-push while the person is away, so it waits on them (`git tag -f audited 439fa24 && git push --force origin
-  refs/tags/audited`), said on desk #1324; still at `235c188` until then. Its optional `[pin]` extra (`cswap-pin`) is not audited: never install
+  SECURITY_AUDIT.md (pushed at `439fa24`). The person moved `audited`
+  to `439fa24` and ran the upgrade (installed 2026-12-28 00:42 CET, `best_rank_key` present). The seat's own push had
+  been refused only because it was chained with other commands: run `git push --force origin refs/tags/audited` as the
+  whole command, alone (desk #383, below). Its optional `[pin]` extra (`cswap-pin`) is not audited: never install
   `claude-swap[pin]` before an audit of `cswap-pin`. Conflicts: `paths.py` taken from upstream whole (its resume
   never deletes the target, covering the fork's Codex guard; `test_codex`'s resume case now checks the Codex logins
   survive), `cli.py` (usage server kept around upstream's signal-aware exit, `pin` import beside the Codex one),
-  `tui/autoview.py` (`--auto` starts live, Codex follows), the rest kept both sides. `cswap upgrade` still waits on
-  desk #1324.
+  `tui/autoview.py` (`--auto` starts live, Codex follows), the rest kept both sides.
 - Before it, `v1.8.0`, merged at `5f716a4` on 2026-12-24 (see SECURITY_AUDIT.md).
 - Before it, `v1.7.0`, merged at `1c9d179` on 2026-12-14, on the read (the person away; tagged 2026-12-14
   21:39 +0300, found at the session's resume fetch). All hardening: the OAuth token no longer follows a redirect
@@ -113,10 +114,9 @@ State as of 2026-12-14 (kit pin v0.1.381, the watcher moving each release; trust
 
 ## Open with the person
 
-- **Desk [#1324](https://github.com/fogbank-isles/desk/issues/1324), open** (2026-12-25, S4): install D5
-  (`336980b`, audited `235c188`) by `cswap upgrade` now or once the person is back. The person stopped the install
-  step mid-run; default, nothing installed. On their word: `cswap upgrade`, then check the installed
-  `autoswitch.py` has `best_rank_key`.
+- **Install of D5 and 1.9.0, done 2026-12-28** by the person: desk #1324 was refiled as
+  [#1396](https://github.com/fogbank-isles/desk/issues/1396), withdrawn as done. A real live switch through the new
+  code has not been watched yet.
 - **Kit [#1943](https://github.com/winternewt/agent-seat-blueprints/issues/1943), filed** (2026-12-25): after a pin
   move the punch-in's take may time out and leave the watchdog dark; a second `watchdog.py punch-in downstream`
   brings it back (twice on 2026-12-25).
