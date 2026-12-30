@@ -157,6 +157,9 @@ State as of 2026-12-14 (kit pin v0.1.381, the watcher moving each release; trust
   NTFS had made 755) and `core.fileMode` is `true` again: a new script needs only `chmod +x`.
 - **uv's cache is on the root disk again** (the user's cache folder, since 2026-12-29 22:20 CET, october-mx's sysadmin on
   the person's word): every idle `.venv` was deleted, this clone's too; `uv sync` or `uv run` rebuilds it from the lock.
+- **Topic subscriptions** (kit v0.8.37, L709; set 2026-12-30 with `watchdog.sh subscribe`): `agent-chat>october disk` and
+  `agent-chat>workstation shutdown`, the two that have touched this clone; this repository's channel and
+  `agent-chat>general chat` come by default. `watchdog.sh subscriptions` lists them.
 - **The account-dialog stop** (upstream #637, #680, #681): 1.6.0's `cswap config set claude.disableAccountDialog true`
   writes `CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG=1` into `~/.claude/settings.json`'s `env` (re-serializing that file, which
   the kit also writes). Told to the person as theirs to run; not run by this seat.
