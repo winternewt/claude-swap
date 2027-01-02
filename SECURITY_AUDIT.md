@@ -2253,3 +2253,4 @@ on a new machine, which nothing here runs.
 | 2027-01-02 | v0.8.59 → v0.8.60 (moved) | not run | nothing: trusted while private, the person 2026-12-06 | Moved by `scripts/kittrack.py move --trusted`; the installed copy not checked. |
 | 2027-01-02 | v0.8.60 → v0.8.61 (moved) | not run | nothing: trusted while private, the person 2026-12-06 | Moved by `scripts/kittrack.py move --trusted`; the installed copy not checked. |
 | 2027-01-02 | v0.8.61 → v0.8.62 (moved) | not run | nothing: trusted while private, the person 2026-12-06 | Moved by `scripts/kittrack.py move --trusted`; the installed copy not checked. |
+| 2027-01-02 | v0.8.62 → v0.8.63 (moved) | not run | nothing: trusted while private, the person 2026-12-06 | Moved by `scripts/kittrack.py move --trusted`; the installed copy not checked. |
