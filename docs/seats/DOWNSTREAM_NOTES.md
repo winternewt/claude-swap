@@ -18,6 +18,9 @@ State as of 2026-12-14 (kit pin v0.1.381, the watcher moving each release; trust
 ## Seats kit
 
 - The seat runs on kit v0.8.59; its watchdog was restarted on that copy by `stop` + `punch-in`.
+- A `machine: N releases behind` line needs no relay: the machine pin belongs to the workstation instance of
+  `agents-kit/tooling`, and moves with the daily Claude batch (about 20:06 CET; both instances, 2027-01-02). Close it with
+  `nothing`; write to that seat only when the pin is still behind after a batch.
 - **Since 2026-12-06, while the kit is private: `scripts/kittrack.py move --trusted`**, no gate, no reading, no desk
   (docs/TRUST.md; docs/seats/DOWNSTREAM.md). Then `git push origin main` and `watchdog.py react ID` on the
   announcement. The gated procedure below returns once the watcher says the kit reads without credentials.
