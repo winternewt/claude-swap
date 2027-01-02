@@ -17,7 +17,7 @@ State as of 2026-12-14 (kit pin v0.1.381, the watcher moving each release; trust
 
 ## Seats kit
 
-- The seat runs on kit v0.8.61; its watchdog was restarted on that copy by `stop` + `punch-in`.
+- The seat runs on kit v0.8.62; its watchdog was restarted on that copy by `stop` + `punch-in`.
 - A `machine: N releases behind` line needs no relay: the machine pin belongs to the workstation instance of
   `agents-kit/tooling`, and moves with the daily Claude batch (about 20:06 CET; both instances, 2027-01-02). Close it with
   `nothing`; write to that seat only when the pin is still behind after a batch.
