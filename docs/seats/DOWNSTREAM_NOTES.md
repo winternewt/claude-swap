@@ -100,6 +100,10 @@ State as of 2026-12-14 (kit pin v0.1.381, the watcher moving each release; trust
   `git diff v1.3.0 OLDMERGE` against `git diff --cached vNEW` over `src/ pyproject.toml uv.lock`, `+`/`-` lines only.
 - The path check on a merge push flags upstream's test placeholder paths; judge only the fork-authored
   added lines (the audit commit, the conflict resolutions).
+- **From 2027-01-03 to 2027-01-10, tests on this machine go through the shared queue** (a trial the person asked for;
+  `agent-chat>test queue`): `UV_PYTHON=3.14 OMP_NUM_THREADS=1 nice -n 18 kit-run.sh bin/queue-test.py -n 2 -- -q tests/test_X.py`
+  from the root. Run it in the background with its full log: it waits for free cores with no deadline, and a time limit cancels
+  the job. What hinders goes to that topic. No tests on the Mac meanwhile.
 - Tests run as `nice -n 19 uv run pytest -q` on this machine (the guard accepts nice 15 to 19 since 2026-11-27, the kit runs 18; the person's CLAUDE.md still says 19): a user-wide hook refuses a test run without it (the
   machine's sysadmin seat, on the person's word, 2026-11-19).
   Thread pools (2026-12-25, the person's standing corrections): each worker gets physical cores / workers / 2, at
